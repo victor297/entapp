@@ -19,7 +19,7 @@ export default function Hero({
 }: HeroProps) {
   return (
     <section className="relative h-[600px]">
-      <div className="absolute inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: "url('/heroImage.png')" }}>
+      <div className="absolute inset-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: "url('/heroImage.webp')" }}>
         <div className="absolute inset-0 bg-purple-900/60" />
       </div>
       

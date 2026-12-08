@@ -96,6 +96,10 @@ export const subscriptionApi = createApi({
   reducerPath: "subscriptionApi",
   baseQuery: baseQueryWithReauth,
   tagTypes: ["Subscription"],
+  keepUnusedDataFor: 24 * 60 * 60,
+  refetchOnMountOrArgChange: false,
+  refetchOnFocus: false,
+  refetchOnReconnect: false,
   endpoints: (builder) => ({
     getSubscriptions: builder.query<
       PaginatedSubscriptionResponse,

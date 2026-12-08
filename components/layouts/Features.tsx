@@ -1,4 +1,9 @@
+"use client";
+
 import Image from "next/image";
+import Link from "next/link";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { getAccountHref } from "@/lib/current-user";
 interface FeaturesProps {
   heading: string;
   // subheading?: string;
@@ -6,6 +11,9 @@ interface FeaturesProps {
   imageSrc: string;
 }
 export default function Features({ heading, description, imageSrc }: FeaturesProps) {
+  const { isLoggedIn, user } = useCurrentUser();
+  const accountHref = getAccountHref(user);
+
   return (
     <section className="py-20 bg-white">
       <div className="max-w-4xl mx-auto px-4 flex flex-col md:flex-row items-center justify-center gap-6">
@@ -30,12 +38,12 @@ export default function Features({ heading, description, imageSrc }: FeaturesPro
             </div>
           </div>
           <div className="flex gap-4">
-            <button className="bg-[#0047AB] hover:bg-blue-700 text-white px-6 py-2 rounded-md">
+            <Link href="/event-center" className="bg-[#0047AB] hover:bg-blue-700 text-white px-6 py-2 rounded-md">
               Learn More
-            </button>
-            <button className="border border-gray-300 hover:bg-gray-50 px-6 py-2 rounded-md text-[#0047AB]">
-              Sign up
-            </button>
+            </Link>
+            <Link href={isLoggedIn ? accountHref : "/signup"} className="border border-gray-300 hover:bg-gray-50 px-6 py-2 rounded-md text-[#0047AB]">
+              {isLoggedIn ? "Go to dashboard" : "Sign up"}
+            </Link>
           </div>
         </div>
         <div>
@@ -45,7 +53,7 @@ export default function Features({ heading, description, imageSrc }: FeaturesPro
             width={500}
             height={400}
             className="rounded-lg shadow-xl"
-            unoptimized
+            sizes="(max-width: 768px) 100vw, 500px"
           />
         </div>
       </div>

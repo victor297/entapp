@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "media:compress": "node scripts/compress-public-media.cjs",
     "test": "node --test tests/*.test.cjs",
     "lint": "next lint"
   },
@@ -23,6 +24,7 @@
     "react-hook-form": "^7.56.4",
     "react-redux": "^9.2.0",
     "recharts": "^2.15.1",
+    "socket.io-client": "^4.8.4",
     "zod": "^3.25.42"
   },
   "devDependencies": {

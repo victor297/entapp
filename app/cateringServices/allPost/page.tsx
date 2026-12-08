@@ -13,7 +13,7 @@ export async function generateMetadata({ searchParams }: Props) {
     title: `${context ? `${context} — ` : ""}Catering Services${filters.page > 1 ? ` — Page ${filters.page}` : ""}`,
     description: `Find catering services${context ? ` for ${context}` : " for your next celebration"}. Search caterers by name, description, city and state, and save your favourites.`,
     path: listingHref("/cateringServices/allPost", raw),
-    images: ["/cateringHeroImage.png"],
+    images: ["/logo.png"],
     noIndex: Boolean(filters.search),
   });
 }

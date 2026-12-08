@@ -6,7 +6,7 @@ type RefreshResponse = { access_token?: string };
 
 const rawBaseQuery = fetchBaseQuery({
   baseUrl: API_BASE_URL,
-  timeout: 20000,
+  // timeout: 20000,
   credentials: "include",
   prepareHeaders: (headers) => {
     if (typeof window === "undefined") return headers;

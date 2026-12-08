@@ -16,72 +16,72 @@ export default function EventGallery() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="md:row-span-2">
             <Image
-              src="/gallery-img1.png"
+              src="/gallery-img1.webp"
               alt="Burger menu"
               className="w-full h-full object-cover rounded-lg shadow-lg"
               width={400}
               height={600}
-              unoptimized
+              sizes="(max-width: 768px) 100vw, 33vw"
             />
           </div>
           <div>
             <Image
-              src="/gallery-img2.png"
+              src="/gallery-img2.webp"
               alt="Buffet table"
               className="w-full h-48 object-cover rounded-lg shadow-lg"
               width={400}
               height={200}
-              unoptimized
+              sizes="(max-width: 768px) 100vw, 33vw"
             />
           </div>
           <div>
             <Image
-              src="/gallery-img3.png"
+              src="/gallery-img3.webp"
               alt="Wedding couple"
               className="w-full h-48 object-cover rounded-lg shadow-lg"
               width={400}
               height={200}
-              unoptimized
+              sizes="(max-width: 768px) 100vw, 33vw"
             />
           </div>
           <div>
             <Image
-              src="/gallery-img4.png"
+              src="/gallery-img4.webp"
               alt="Photographer at event"
               className="w-full h-48 object-cover rounded-lg shadow-lg"
               width={400}
               height={200}
-              unoptimized
+              sizes="(max-width: 768px) 100vw, 33vw"
             />
           </div>
           <div>
             <Image
-              src="/gallery-img5.png"
+              src="/gallery-img5.webp"
               alt="Event venue"
               className="w-full h-48 object-cover rounded-lg shadow-lg"
               width={400}
               height={200}
-              unoptimized
+              sizes="(max-width: 768px) 100vw, 33vw"
             />
           </div>
           <div>
             <Image
-              src="/gallery-img6.png"
+              src="/gallery-img6.webp"
               alt="Special menu"
               className="w-full h-48 object-cover rounded-lg shadow-lg"
               width={400}
               height={200}
-              unoptimized
+              sizes="(max-width: 768px) 100vw, 33vw"
             />
           </div>
           <div>
             <Image
-              src="/gallery-img7.png"
+              src="/gallery-img7.webp"
               alt="Special menu"
               className="w-full h-48 object-cover rounded-lg shadow-lg"
               width={400}
               height={200}
-              unoptimized
+              sizes="(max-width: 768px) 100vw, 33vw"
             />
           </div>
         </div>

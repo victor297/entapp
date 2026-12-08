@@ -68,7 +68,7 @@ export interface RequestQuotePayload {
   timeslotId: string[];
   serviceType: "CATERING" | "EVENTCENTER";
   budget: string;
-  billingAddress: BillingAddress;
+  billingAddress?: BillingAddress;
   isTermsAccepted: boolean;
   isCancellationPolicyAccepted: boolean;
   isLiabilityWaiverSigned: boolean;
@@ -144,6 +144,10 @@ export interface GetInvoicesResponse {
 export const quoteApi = createApi({
   reducerPath: "quoteApi",
   baseQuery: baseQueryWithReauth,
+  keepUnusedDataFor: 24 * 60 * 60,
+  refetchOnMountOrArgChange: false,
+  refetchOnFocus: false,
+  refetchOnReconnect: false,
   endpoints: (builder) => ({
     requestQuote: builder.mutation<RequestQuoteResponse, RequestQuotePayload>({
       query: (payload) => ({

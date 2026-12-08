@@ -113,15 +113,12 @@ export default function CateringDetailsClient({
       {/* Hero Section */}
       <HeroWithNavbar
         isCategoryOpen={false}
-        isLocationOpen={false}
         toggleCategoryDropdown={() => {}}
-        toggleLocationDropdown={() => {}}
         handleCategoryChange={() => {}}
-        handleLocationChange={() => {}}
         onSearch={() => {}}
         showSearch={false}
         height="400px"
-        backgroundImage="url('/caterringSerDetails.png')"
+        backgroundImage="url('/caterringSerDetails.webp')"
         heading="Catering Services"
         subheading=""
       />

@@ -103,6 +103,10 @@ export const cateringApi = createApi({
   reducerPath: "cateringApi",
   tagTypes: ["Catering"],
   baseQuery: baseQueryWithReauth,
+  keepUnusedDataFor: 24 * 60 * 60,
+  refetchOnMountOrArgChange: false,
+  refetchOnFocus: false,
+  refetchOnReconnect: false,
   endpoints: (builder) => ({
     getCaterings: builder.query<
       CateringResponse,

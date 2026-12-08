@@ -16,10 +16,10 @@ const FeatureCard: React.FC<FeatureCardProps> = ({ imageSrc, title, description,
         <Image
           src={imageSrc}
           alt={title}
-          width={20}
-          height={20}
+          width={800}
+          height={500}
           className="h-48 w-full object-cover"
-          unoptimized
+          sizes="(max-width: 768px) 100vw, 33vw"
         />
       </div>
       <div className="p-4">

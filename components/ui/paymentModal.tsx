@@ -28,7 +28,8 @@ interface PaymentModalProps {
   isOpen: boolean;
   onClose: () => void;
   amountDue: number;
-  invoiceId: string;
+  invoiceId?: string;
+  currency?: string;
   userId: string | null;
   userEmail: string | null;
   onPaymentSuccess: () => void;
@@ -41,6 +42,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
   onClose,
   amountDue,
   invoiceId,
+  currency = "NGN",
   userId,
   userEmail,
   onPaymentSuccess,
@@ -65,7 +67,8 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
 
     // Create a success page URL with necessary parameters
     const successUrl = new URL("/payment/success", window.location.origin);
-    successUrl.searchParams.set("invoiceId", invoiceId);
+    if (invoiceId) successUrl.searchParams.set("invoiceId", invoiceId);
+    else successUrl.searchParams.set("walletFunding", "1");
     successUrl.searchParams.set("amount", amountDue.toString());
     successUrl.searchParams.set("userId", userId || "");
 
@@ -94,17 +97,24 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
     try {
       // Prepare payment payload
       const paymentPayload: {
-        invoiceId: string;
+        invoiceId?: string;
+        amount?: number;
+        currency?: string;
         paymentGateWay: string;
         paymentReason: PaymentReason;
         email?: string | null;
         callback_url?: string;
       } = {
-        invoiceId,
         paymentGateWay: selectedPaymentMethod,
         paymentReason,
         email: userEmail,
       };
+
+      if (invoiceId) paymentPayload.invoiceId = invoiceId;
+      else {
+        paymentPayload.amount = amountDue;
+        paymentPayload.currency = currency;
+      }
 
       // Only add callback_url for Paystack payments
       if (selectedPaymentMethod === PaymentMethod.PAYSTACK) {
@@ -119,7 +129,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
           sessionStorage.setItem(
             "pendingPayment",
             JSON.stringify({
-              invoiceId,
+              ...(invoiceId ? { invoiceId } : { walletFunding: true }),
               amountDue,
               userId,
               userEmail,
@@ -176,7 +186,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
         <StripePaymentForm
           clientSecret={stripeClientSecret}
           amount={amountDue}
-          currency="NGN"
+          currency={currency}
           onSuccess={handleStripeSuccess}
           onCancel={handleStripeCancel}
           onError={handleStripeError}
@@ -206,7 +216,7 @@ const PaymentModal: React.FC<PaymentModalProps> = ({
               ₦{amountDue.toLocaleString()}
             </div>
             <p className="text-sm text-gray-500 mt-1">
-              Invoice #{invoiceId.substring(0, 8).toUpperCase()}
+              {invoiceId ? `Invoice #${invoiceId.substring(0, 8).toUpperCase()}` : "Add funds to your wallet"}
             </p>
           </div>
 

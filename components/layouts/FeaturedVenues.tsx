@@ -31,6 +31,12 @@ export default function FeaturedVenues({ heading }: FeaturedProps) {
     </div>
   );
 
+  const emptyDisplay = (
+    <p className="text-gray-600 text-center">
+      No event centers are available right now.
+    </p>
+  );
+
   // Map API data to the format expected by the Card component
   const featuredVenues =
     data?.data?.map((venue) => {
@@ -71,8 +77,10 @@ export default function FeaturedVenues({ heading }: FeaturedProps) {
 
         {isLoading ? (
           loadingSkeletons
-        ) : error || !data?.data?.length ? (
+        ) : error ? (
           errorDisplay
+        ) : !data?.data?.length ? (
+          emptyDisplay
         ) : (
           <div className="grid grid-cols-1 sm:md:grid-cols-3 gap-4">
             {featuredVenues.map((venue) => (

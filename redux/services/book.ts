@@ -15,7 +15,7 @@ export interface CreateBookingRequest {
   discount: number;
   total: number;
   items: { item: string; amount: number }[];
-  billingAddress: {
+  billingAddress?: {
     street: string;
     city: string;
     state: string;
@@ -232,6 +232,10 @@ export enum PaymentReason {
 export const bookingApi = createApi({
   reducerPath: "bookingApi",
   baseQuery: baseQueryWithReauth,
+  keepUnusedDataFor: 24 * 60 * 60,
+  refetchOnMountOrArgChange: false,
+  refetchOnFocus: false,
+  refetchOnReconnect: false,
   endpoints: (builder) => ({
     createBooking: builder.mutation<
       CreateBookingResponse,
@@ -267,7 +271,9 @@ export const bookingApi = createApi({
     initiatePayment: builder.mutation<
       string,
       {
-        invoiceId: string;
+        invoiceId?: string;
+        amount?: number;
+        currency?: string;
         paymentGateWay: string;
         paymentReason: PaymentReason;
         email?: string | null;

@@ -12,6 +12,7 @@ import Header from "@/components/layouts/Header";
 import Notification from "@/components/ui/Notification";
 import { ApiError, Message } from "@/components/operations/Workspace";
 import { getApiError } from "@/hooks/getApiError";
+import { money } from "@/lib/operations";
 import { useState } from "react";
 import {
   useGetSubscriptionPlansQuery,
@@ -654,7 +655,7 @@ export default function SubscriptionManagement() {
                             {plan.timeFrame}
                           </td>
                           <td className="px-6 py-4 text-sm text-gray-900 whitespace-nowrap font-medium">
-                            ${plan.amount}
+                            {money(plan.amount, plan.currency || "NGN")}
                           </td>
                           <td className="px-6 py-4 text-sm whitespace-nowrap">
                             <span
@@ -825,7 +826,7 @@ export default function SubscriptionManagement() {
                     <div className="mb-4">
                       <div className="flex items-baseline">
                         <span className="text-3xl font-bold text-gray-900">
-                          ${plan.amount}
+                          {money(plan.amount, plan.currency || "NGN")}
                         </span>
                         <span className="text-gray-600 ml-1">
                           / {plan.timeFrame} Days

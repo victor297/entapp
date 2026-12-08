@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { useState } from "react";
+import AppDialog from "@/components/ui/AppDialog";
 import type { CreateSubscriptionPlanRequest } from "@/redux/services/adminApi";
 
 interface CreatePlanModalProps {
@@ -17,13 +18,15 @@ export default function CreatePlanModal({
     plan: "",
     timeFrame: "",
     amount: "",
+    currency: "NGN",
   });
+  const [validationOpen, setValidationOpen] = useState(false);
 
   if (!isOpen) return null;
 
   const handleSubmit = () => {
     if (!formData.plan || !formData.timeFrame || !formData.amount) {
-      alert("Please fill in all required fields");
+      setValidationOpen(true);
       return;
     }
 
@@ -32,14 +35,16 @@ export default function CreatePlanModal({
       amount: Number(formData.amount),
       timeFrame: Number(formData.timeFrame),
       status: "ACTIVE",
+      currency: formData.currency,
     };
 
     onCreate(newPlan);
-    setFormData({ plan: "", timeFrame: "", amount: "" });
+    setFormData({ plan: "", timeFrame: "", amount: "", currency: "NGN" });
     onClose();
   };
 
   return (
+    <>
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
         {/* Header */}
@@ -88,8 +93,14 @@ export default function CreatePlanModal({
               />
             </div>
             <div>
+              <label className="block text-sm font-medium text-gray-900 mb-2">Currency</label>
+              <select value={formData.currency} onChange={(e) => setFormData({ ...formData, currency: e.target.value })} className="w-full text-gray-900 px-3 py-2 border border-gray-300 rounded-lg bg-white">
+                <option value="NGN">NGN — Nigerian naira</option><option value="USD">USD</option><option value="GHS">GHS</option><option value="ZAR">ZAR</option><option value="KES">KES</option><option value="XOF">XOF</option>
+              </select>
+            </div>
+            <div>
               <label className="block text-sm font-medium text-gray-900 mb-2">
-                Amount ($)
+                Amount ({formData.currency})
               </label>
               <input
                 type="number"
@@ -98,7 +109,7 @@ export default function CreatePlanModal({
                   setFormData({ ...formData, amount: e.target.value })
                 }
                 className="w-full text-gray-400 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 placeholder:text-gray-500"
-                placeholder="299"
+                placeholder="29900"
               />
             </div>
           </div>
@@ -121,5 +132,7 @@ export default function CreatePlanModal({
         </div>
       </div>
     </div>
+    <AppDialog open={validationOpen} title="Complete the required fields" message="Enter a plan name, time frame, and amount before creating the subscription plan." confirmLabel="Got it" onConfirm={() => setValidationOpen(false)} onClose={() => setValidationOpen(false)} />
+    </>
   );
 }

@@ -16,6 +16,7 @@ import {
   buttonClass,
 } from "./Workspace";
 import type { ApiRecord } from "@/lib/operations";
+import SearchableSelect from "@/components/ui/SearchableSelect";
 const defaults = {
   name: "",
   tagLine: "",
@@ -70,6 +71,7 @@ export default function ListingEditor({
   const [values, setValues] = useState(defaults);
   const [owner, setOwner] = useState("");
   const [locations, setLocations] = useState<string[]>([]);
+  const [locationSearch, setLocationSearch] = useState("");
   const [events, setEvents] = useState<string[]>([]);
   const [amenities, setAmenities] = useState<string[]>([]);
   const [existingImages, setExistingImages] = useState<string[]>([]);
@@ -286,23 +288,16 @@ export default function ListingEditor({
           {venue ? (
             <label>
               Location
-              <select
-                className={fieldClass}
+              <SearchableSelect
                 value={locations[0] || ""}
-                required
-                onChange={(event) =>
-                  setLocations(event.target.value ? [event.target.value] : [])
-                }
-              >
-                <option value="">Select state</option>
-                {states.data
-                  ?.filter((row) => !row.deletedAt)
-                  .map((row) => (
-                    <option value={row.id} key={row.id}>
-                      {row.name} ({row.code})
-                    </option>
-                  ))}
-              </select>
+                options={(states.data ?? [])
+                  .filter((row) => !row.deletedAt)
+                  .map((row) => ({ value: row.id, label: `${row.name} (${row.code})` }))}
+                onChange={(value) => setLocations(value ? [value] : [])}
+                placeholder="Search and select a state"
+                disabled={states.isFetching || Boolean(states.error)}
+                loading={states.isFetching}
+              />
             </label>
           ) : (
             <fieldset className="rounded-lg border border-gray-300 p-4">
@@ -310,9 +305,14 @@ export default function ListingEditor({
               <p className="mb-3 text-sm text-gray-600">
                 Select every state where your catering service operates.
               </p>
+              <label className="mb-3 block text-sm font-medium">
+                Search states
+                <input type="search" className={fieldClass} value={locationSearch} onChange={(event) => setLocationSearch(event.target.value)} placeholder="Type a state name" />
+              </label>
               <div className="grid max-h-60 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2">
                 {states.data
                   ?.filter((row) => !row.deletedAt)
+                  .filter((row) => row.name.toLowerCase().includes(locationSearch.trim().toLowerCase()))
                   .map((row) => (
                     <label
                       className="flex items-center gap-2 rounded-md p-2 hover:bg-gray-50"

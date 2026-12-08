@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Eye, EyeOff, Lock, Mail, User, Briefcase } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -79,7 +79,18 @@ export default function SignupPage() {
     type: "success" | "error";
   } | null>(null);
   const [createUser, { isLoading }] = useCreateUserMutation();
+  const [isTakingLong, setIsTakingLong] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    if (!isLoading) {
+      setIsTakingLong(false);
+      return;
+    }
+
+    const timer = window.setTimeout(() => setIsTakingLong(true), 8000);
+    return () => window.clearTimeout(timer);
+  }, [isLoading]);
 
   const {
     register,
@@ -98,7 +109,6 @@ export default function SignupPage() {
   const userType = watch("userType");
 
   const onSubmit = async (data: FormData) => {
-    console.log("Form Data:", data);
     try {
       let payload;
       if (data.userType === UserType.SERVICE_PROVIDER) {
@@ -127,11 +137,16 @@ export default function SignupPage() {
         setTimeout(() => {}, 1000);
       }
     } catch (err) {
+      const transportError =
+        !!err &&
+        typeof err === "object" &&
+        "status" in err &&
+        ((err as { status?: unknown }).status === "FETCH_ERROR" ||
+          (err as { status?: unknown }).status === "TIMEOUT_ERROR");
       setNotification({
-        message: getApiError(
-          err,
-          "Failed to create account. Please try again.",
-        ),
+        message: transportError
+          ? "We couldn't confirm whether your account was created. Check your email for a verification message, or try logging in before submitting again."
+          : getApiError(err, "Failed to create account. Please try again."),
         type: "error",
       });
     }
@@ -172,6 +187,8 @@ export default function SignupPage() {
         </div>
         <form className="space-y-4" onSubmit={handleSubmit(onSubmit)}>
           <div className="space-y-4">
+            <div className="flex items-center space-x-4">
+
             <div className="mt-2">
               <label
                 htmlFor="firstName"
@@ -222,6 +239,7 @@ export default function SignupPage() {
                   {errors.lastName.message}
                 </p>
               )}
+            </div>
             </div>
 
             <div>
@@ -494,8 +512,17 @@ export default function SignupPage() {
                 isLoading ? "opacity-50 cursor-not-allowed" : ""
               }`}
             >
-              {isLoading ? "Creating account..." : "Create account"}
+              {isLoading
+                ? isTakingLong
+                  ? "Still creating your account..."
+                  : "Creating account..."
+                : "Create account"}
             </button>
+            {isLoading && isTakingLong && (
+              <p role="status" aria-live="polite" className="mt-3 text-center text-sm text-gray-600">
+                This is taking longer than usual. Keep this page open and don&apos;t submit again; we&apos;ll continue as soon as the server confirms your account.
+              </p>
+            )}
           </div>
         </form>
         <p className="mt-2 text-center text-sm text-gray-600">

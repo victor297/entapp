@@ -158,9 +158,9 @@ export default function LoginPage() {
       if (!userId || !accessToken) { setIsCheckingAuth(false); return; }
       if (localStorage.getItem("access_token") && !isTokenValid()) {
         try {
-          const response = await refreshToken({ refresh_token: localStorage.getItem("refresh_token") || sessionStorage.getItem("refresh_token") || undefined }).unwrap();
+          const response = await refreshToken().unwrap();
           if (!active) return;
-          storeTokens(response.access_token, response.refresh_token, userId, true);
+          storeTokens(response.access_token, undefined, userId, true);
         } catch (error) {
           if (!active) return;
           if ((error as CustomError).status === 401) clearTokens();

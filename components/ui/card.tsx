@@ -39,14 +39,14 @@ const Card: React.FC<CardProps> = ({
   serviceType,
 }) => {
   return (
-    <article className="relative group bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
+    <article className="relative group min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_8px_28px_rgba(15,35,65,.07)] transition-all duration-300 hover:-translate-y-1 hover:border-blue-200 hover:shadow-xl">
       {href && <Link href={href} aria-label={`View ${name}`} className="absolute inset-0 z-10 focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-blue-700 rounded-2xl" />}
       {listingId && serviceType && <BookmarkButton listingId={listingId} serviceType={serviceType} className="absolute right-3 top-3" />}
       {/* Top Image with Label */}
       <div className="relative">
         {label && (
           <div className="absolute top-4 left-4">
-            <span className="bg-[#0047AB] text-white px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wide">
+              <span className="rounded-full bg-[#0b2447] px-3 py-1 text-xs font-semibold uppercase tracking-wide text-white shadow-sm">
               {label}
             </span>
           </div>
@@ -62,13 +62,13 @@ const Card: React.FC<CardProps> = ({
       </div>
 
       {/* Card Content */}
-      <div className="p-5">
+      <div className="p-5 sm:p-6">
         <div className="flex items-start justify-between">
           <div>
-            <h3 className="font-bold text-gray-900 text-lg line-clamp-1">
+            <h3 className="line-clamp-1 text-lg font-semibold tracking-tight text-slate-950">
               {name}
             </h3>
-            <p className="text-gray-600 text-sm mt-1 line-clamp-1">{title}</p>
+            <p className="mt-1 line-clamp-1 text-sm text-slate-500">{title}</p>
           </div>
           {rating !== undefined && (
             <div className="flex items-center space-x-0.5 ml-4 flex-shrink-0">
@@ -87,7 +87,7 @@ const Card: React.FC<CardProps> = ({
             </div>
           )}
         </div>
-        <p className="text-gray-500 text-xs mt-1">{location}</p>
+        <p className="mt-1 text-xs text-slate-500">{location}</p>
 
         {/* Event Types */}
         {eventTypes && eventTypes.length > 0 && (
@@ -108,7 +108,7 @@ const Card: React.FC<CardProps> = ({
           </div>
         )}
 
-        <hr className="my-3 border-gray-200" />
+        <hr className="my-4 border-slate-100" />
 
         {/* Breakdown Section */}
         <div className="space-y-2 text-sm">

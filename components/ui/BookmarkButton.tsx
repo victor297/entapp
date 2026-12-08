@@ -20,8 +20,6 @@ export default function BookmarkButton({ listingId, serviceType, className = "",
   const [message, setMessage] = useState("");
   const { currentData: bookmarkState, isLoading, isFetching } = useGetBookmarkStateQuery(userId, {
     skip: !userId,
-    refetchOnMountOrArgChange: true,
-    refetchOnFocus: true,
   });
   const [toggleBookmark, { isLoading: isSaving }] = useToggleBookmarkMutation({
     // The backend toggles arrays by reading and rewriting the whole user record.

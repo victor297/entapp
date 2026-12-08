@@ -222,3 +222,74 @@ test("login redirects unverified users to email verification without storing the
   delete global.sessionStorage;
   delete global.window;
 });
+
+async function submitEmailVerification(result) {
+  const states = [];
+  const routes = [];
+  const timers = [];
+  const values = new Map([["userId", "verification-user"]]);
+  const previousStorage = global.localStorage;
+  const previousTimer = global.setTimeout;
+  global.localStorage = { getItem: key => values.get(key) ?? null, removeItem: key => values.delete(key) };
+  global.setTimeout = callback => { timers.push(callback); return 0; };
+  const trigger = () => ({ unwrap: async () => {
+    if (result.error) throw result.error;
+    return result.data;
+  } });
+  const stubs = new Map([
+    ["react", { ...require("react"), useState: initial => {
+      const index = states.length;
+      const state = Array.isArray(initial) ? Array.from("abc123") : initial;
+      states.push(state);
+      return [state, value => { states[index] = value; }];
+    } }],
+    ["next/navigation", { useRouter: () => ({ push: route => routes.push(route) }), useSearchParams: () => ({ get: () => "signup@example.test" }) }],
+    ["next/image", () => null],
+    [path.join(root, "redux/services/authApi.ts"), {
+      useVerifyUserMutation: () => [trigger, { isLoading: false }],
+      useResendVerificationMutation: () => [trigger, { isLoading: false }],
+    }],
+  ]);
+  try {
+    const Page = sourceLoader(stubs)("app/(auth)/verify-email/page.tsx").default;
+    function findForm(node) {
+      if (!node || typeof node !== "object") return;
+      if (node.type === "form") return node;
+      for (const child of [node.props?.children].flat(Infinity)) {
+        const found = findForm(child);
+        if (found) return found;
+      }
+    }
+    await findForm(Page()).props.onSubmit({ preventDefault() {} });
+    for (const callback of timers) callback();
+    return { notification: states[1], routes, pendingUserId: values.get("userId") };
+  } finally {
+    global.setTimeout = previousTimer;
+    if (previousStorage === undefined) delete global.localStorage;
+    else global.localStorage = previousStorage;
+  }
+}
+
+test("the real verification form accepts the backend's safe response and redirects to login", async () => {
+  const result = await submitEmailVerification({ data: { id: "verification-user", isEmailVerified: true } });
+  assert.equal(result.notification.type, "success");
+  assert.deepEqual(result.routes, ["/login"]);
+  assert.equal(result.pendingUserId, undefined);
+});
+
+test("verification does not report success for an empty response or another account", async () => {
+  for (const data of [undefined, null, { id: "verification-user", isEmailVerified: false }, { id: "another-user", isEmailVerified: true }]) {
+    const result = await submitEmailVerification({ data });
+    assert.equal(result.notification.type, "error");
+    assert.match(result.notification.message, /could not be confirmed/);
+    assert.deepEqual(result.routes, []);
+    assert.equal(result.pendingUserId, "verification-user");
+  }
+});
+
+test("verification preserves invalid or expired code errors without redirecting", async () => {
+  const result = await submitEmailVerification({ error: { status: 401, data: { message: "Your verification token has expired" } } });
+  assert.equal(result.notification.type, "error");
+  assert.equal(result.notification.message, "Your verification token has expired");
+  assert.deepEqual(result.routes, []);
+});

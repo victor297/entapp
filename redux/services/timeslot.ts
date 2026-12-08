@@ -35,6 +35,10 @@ export const timeslotApi = createApi({
   reducerPath: "timeslotApi",
   tagTypes: ["TimeSlot"],
   baseQuery: baseQueryWithReauth,
+  keepUnusedDataFor: 24 * 60 * 60,
+  refetchOnMountOrArgChange: false,
+  refetchOnFocus: false,
+  refetchOnReconnect: false,
   endpoints: (builder) => ({
     createTimeSlots: builder.mutation<TimeSlot[], CreateTimeSlotRequest>({
       query: (payload) => ({

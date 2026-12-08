@@ -15,18 +15,14 @@ export default function SavedListings() {
   const { userId, isCheckingAuth } = useListingSession();
   const { currentData: user, isFetching: isFetchingUser, error: userError, refetch: refetchUser } = useGetBookmarkStateQuery(userId, {
     skip: !userId,
-    refetchOnMountOrArgChange: true,
-    refetchOnFocus: true,
   });
   const eventCenterIds = user?.eventCenter ?? [];
   const cateringIds = user?.catering ?? [];
   const venues = useGetSavedEventCentersQuery({ userId, ids: eventCenterIds }, {
     skip: !userId || !eventCenterIds.length,
-    refetchOnMountOrArgChange: true,
   });
   const caterings = useGetSavedCateringsQuery({ userId, ids: cateringIds }, {
     skip: !userId || !cateringIds.length,
-    refetchOnMountOrArgChange: true,
   });
   const venueListings = eventCenterIds.length ? venues.currentData ?? [] : [];
   const cateringListings = cateringIds.length ? caterings.currentData ?? [] : [];
@@ -38,12 +34,12 @@ export default function SavedListings() {
   return (
     <main className="min-h-screen bg-gray-50">
       <Navbar />
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+      <div className="mx-auto max-w-[1320px] px-4 py-8 sm:px-6 lg:px-8">
         <h1 className="text-3xl font-bold text-gray-900">Saved Listings</h1>
         <p className="mt-2 text-gray-600">Your favourite event centers and catering services, ready when you are.</p>
 
         {isCheckingAuth ? (
-          <p role="status" className="mt-8 text-gray-600">Loading saved listings…</p>
+          <div role="status" aria-label="Loading saved listings" className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">{[1, 2, 3, 4].map((id) => <CardSkeleton key={id} />)}</div>
         ) : !userId ? (
           <div className="mt-8 rounded-xl border border-gray-200 bg-white p-8 text-center">
             <p className="mb-5 text-gray-700">Log in to access your saved listings.</p>
@@ -56,8 +52,8 @@ export default function SavedListings() {
             <Link href={loginHref} className="font-medium underline">Log in again</Link>
           </div>
         ) : loading ? (
-          <div role="status" aria-label="Loading saved listings" className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-            {[1, 2, 3].map((id) => <CardSkeleton key={id} />)}
+          <div role="status" aria-label="Loading saved listings" className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {[1, 2, 3, 4].map((id) => <CardSkeleton key={id} />)}
           </div>
         ) : !user ? (
           <div className="mt-8 rounded-xl border border-gray-200 bg-white p-8 text-center">
@@ -76,10 +72,10 @@ export default function SavedListings() {
         ) : (
           <>
             {eventCenterIds.length > 0 && (
-              <section className="mt-10" aria-labelledby="saved-venues">
-                <h2 id="saved-venues" className="mb-5 text-2xl font-semibold text-gray-900">Event centers</h2>
+              <section className="mt-8" aria-labelledby="saved-venues">
+                <h2 id="saved-venues" className="mb-5 text-xl font-semibold tracking-tight text-slate-950">Event centers</h2>
                 {venues.isError && <p role="alert" className="mb-4 text-red-700">Unable to load saved venues. <button onClick={() => venues.refetch()} className="font-medium underline">Try again</button></p>}
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                   {venueListings.map((venue) => (
                     <Card key={venue.id} href={`/event-center/${venue.id}`} listingId={venue.id} serviceType="eventcenter" imageSrc={venue.images?.[0]} label="" name={venue.name} title={venue.description} location={venue.city} pricingPerSlot={venue.pricingPerSlot} discountPercentage={venue.discountPercentage} depositPercentage={venue.depositPercentage} eventTypes={venue.eventTypes} sittingCapacity={venue.sittingCapacity} />
                   ))}
@@ -88,10 +84,10 @@ export default function SavedListings() {
               </section>
             )}
             {cateringIds.length > 0 && (
-              <section className="mt-10" aria-labelledby="saved-catering">
-                <h2 id="saved-catering" className="mb-5 text-2xl font-semibold text-gray-900">Catering services</h2>
+              <section className="mt-8" aria-labelledby="saved-catering">
+                <h2 id="saved-catering" className="mb-5 text-xl font-semibold tracking-tight text-slate-950">Catering services</h2>
                 {caterings.isError && <p role="alert" className="mb-4 text-red-700">Unable to load saved catering services. <button onClick={() => caterings.refetch()} className="font-medium underline">Try again</button></p>}
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                   {cateringListings.map((service) => (
                     <Card key={service.id} href={`/cateringServices/${service.id}`} listingId={service.id} serviceType="catering" imageSrc={service.images?.[0]} label="" name={service.name} title={service.tagLine} location={service.city} pricingPerSlot={service.startPrice} priceLabel="Starting price:" discountPercentage={service.discountPercentage} depositPercentage={service.depositPercentage} eventTypes={service.eventTypes} />
                   ))}

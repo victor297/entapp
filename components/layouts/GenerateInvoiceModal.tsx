@@ -2,6 +2,7 @@
 import { useState, useEffect } from "react";
 import { CalendarDays, X, Plus, Trash2, CheckCircle } from "lucide-react";
 import { useCreateBookingMutation } from "@/redux/services/book";
+import { useOperationRecordQuery } from "@/redux/services/operationsApi";
 import { getApiError } from "@/hooks/getApiError";
 
 export interface InvoicePreparationQuote {
@@ -55,6 +56,16 @@ export default function GenerateInvoiceModal({
   timeslotIds,
 }: GenerateInvoiceModalProps) {
   const [createBooking, { isLoading, error }] = useCreateBookingMutation();
+  const feeSettings = useOperationRecordQuery("/app-settings/service-charge", {
+    skip: !isOpen,
+  });
+  const invoiceCurrency = String(feeSettings.data?.defaultCurrency || "NGN");
+  const serviceChargeValue = feeSettings.data?.serviceChargeByCurrency?.[invoiceCurrency] ?? feeSettings.data?.serviceCharge;
+  const serviceCharge =
+    serviceChargeValue !== undefined && serviceChargeValue !== null &&
+    Number.isFinite(Number(serviceChargeValue)) && Number(serviceChargeValue) >= 0
+      ? Number(serviceChargeValue)
+      : null;
   const [items, setItems] = useState([{ item: "", amount: 0 }]);
   const [specialRequirements, setSpecialRequirements] = useState<string[]>([]);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
@@ -76,14 +87,18 @@ export default function GenerateInvoiceModal({
   useEffect(() => {
     const subTotal = items.reduce((sum, item) => sum + (item.amount || 0), 0);
     const total = parseFloat(
-      (subTotal - (subTotal * (formData.discount || 0)) / 100).toFixed(2),
+      (
+        subTotal -
+        (subTotal * (formData.discount || 0)) / 100 +
+        (serviceCharge ?? 0)
+      ).toFixed(2),
     );
     setFormData((prev) => ({
       ...prev,
       subTotal,
       total,
     }));
-  }, [items, formData.discount]);
+  }, [items, formData.discount, serviceCharge]);
 
   const handleItemChange = (
     index: number,
@@ -114,6 +129,7 @@ export default function GenerateInvoiceModal({
   };
 
   const handleSubmit = async () => {
+    if (serviceCharge === null) return;
     try {
       const eventDetailsNotes = [
         initialQuote.eventDetails?.eventTheme &&
@@ -151,7 +167,7 @@ export default function GenerateInvoiceModal({
           .filter(Boolean)
           .join("\n\n"),
         eventName: formData.eventName,
-        serviceCharge: 1500,
+        serviceCharge,
         eventTheme: formData.eventTheme,
         eventType: formData.eventType,
         description: formData.description,
@@ -217,7 +233,7 @@ export default function GenerateInvoiceModal({
                 <div className="flex items-end gap-2">
                   <div className="flex-1">
                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                      Amount ($)
+                      Amount
                     </label>
                     <input
                       type="number"
@@ -529,22 +545,46 @@ export default function GenerateInvoiceModal({
               <div className="flex justify-between">
                 <span>Subtotal:</span>
                 <span className="font-medium">
-                  NGN {formData.subTotal.toFixed(2)}
+                  {invoiceCurrency} {formData.subTotal.toFixed(2)}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span>Discount ({formData.discount}%):</span>
                 <span className="font-medium">
-                  -NGN{" "}
+                  -{invoiceCurrency}{" "}
                   {((formData.subTotal * formData.discount) / 100).toFixed(2)}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span>Platform service fee:</span>
+                <span className="font-medium">
+                  {serviceCharge === null
+                    ? feeSettings.isFetching
+                      ? "Loading…"
+                      : "Unavailable"
+                    : `${invoiceCurrency} ${serviceCharge.toFixed(2)}`}
                 </span>
               </div>
               <div className="flex justify-between text-xl font-bold pt-2 border-t border-gray-200 mt-4">
                 <span>Total:</span>
-                <span>NGN {formData.total.toFixed(2)}</span>
+                <span>{invoiceCurrency} {formData.total.toFixed(2)}</span>
               </div>
             </div>
           </div>
+
+          {feeSettings.error && (
+            <div role="alert" className="text-red-600 text-sm">
+              {getApiError(
+                feeSettings.error,
+                "Could not retrieve the platform service fee. Retry before generating the invoice.",
+              )}
+            </div>
+          )}
+          {!feeSettings.isFetching && serviceCharge === null && !feeSettings.error && (
+            <div role="alert" className="text-red-600 text-sm">
+              The platform service fee is not configured. An invoice cannot be generated.
+            </div>
+          )}
 
           {error && (
             <div className="text-red-600 text-sm">
@@ -563,7 +603,7 @@ export default function GenerateInvoiceModal({
           </button>
           <button
             onClick={handleSubmit}
-            disabled={isLoading}
+            disabled={isLoading || feeSettings.isFetching || serviceCharge === null}
             className="px-6 py-2 bg-[#0047AB] text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 cursor-pointer"
           >
             {isLoading ? "Creating..." : "Generate Invoice"}

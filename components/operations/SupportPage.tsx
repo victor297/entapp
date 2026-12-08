@@ -3,12 +3,12 @@ import { useState } from "react";
 import Navbar from "@/components/layouts/Navbar";
 import Link from "next/link";
 import { buttonClass, fieldClass, Message } from "./Workspace";
+import CustomerSupportLauncher from "./CustomerSupportLauncher";
+import { useOperationRecordQuery } from "@/redux/services/operationsApi";
 export default function SupportPage() {
-  const configured = process.env.NEXT_PUBLIC_SUPPORT_EMAIL?.trim();
-  const email =
-    configured && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(configured)
-      ? configured
-      : "";
+  const contact = useOperationRecordQuery("/app-settings/support-contact", { refetchOnMountOrArgChange: true });
+  const configured = typeof contact.data?.email === "string" ? contact.data.email.trim() : "";
+  const email = contact.data?.enabled && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(configured) ? configured : "";
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
   return (
@@ -20,7 +20,11 @@ export default function SupportPage() {
           For questions about an event or service, use the contact details on
           the provider&apos;s listing.
         </p>
-        {email ? (
+        {contact.isFetching ? (
+          <Message>Loading support options…</Message>
+        ) : contact.error ? (
+          <Message error>Support options are temporarily unavailable. Please try again from the help area on a payment or booking.</Message>
+        ) : email ? (
           <form
             className="space-y-4 rounded-xl border bg-white p-6"
             onSubmit={(event) => {
@@ -67,6 +71,7 @@ export default function SupportPage() {
           Help with a payment dispute
         </Link>
       </section>
+      <CustomerSupportLauncher />
     </main>
   );
 }

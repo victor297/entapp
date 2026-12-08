@@ -33,6 +33,12 @@ export default function CateringServices({
     </div>
   );
 
+  const emptyDisplay = (
+    <p className="text-gray-600 text-center">
+      No catering services are available right now.
+    </p>
+  );
+
   // Map API data to the format expected by the Card component
   const featuredCateringServices =
     data?.data?.map((service) => {
@@ -78,8 +84,10 @@ export default function CateringServices({
 
         {isLoading ? (
           loadingSkeletons
-        ) : error || !data?.data?.length ? (
+        ) : error ? (
           errorDisplay
+        ) : !data?.data?.length ? (
+          emptyDisplay
         ) : (
           <div className="grid grid-cols-1 sm:md:grid-cols-3 gap-4">
             {featuredCateringServices.map((service) => (

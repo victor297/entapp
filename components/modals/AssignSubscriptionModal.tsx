@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { useState } from "react";
+import AppDialog from "@/components/ui/AppDialog";
 import type { NewSubscription } from "@/types/subscription.types";
 
 interface AssignSubscriptionModalProps {
@@ -21,6 +22,7 @@ export default function AssignSubscriptionModal({
     startDate: "",
     renewalDate: "",
   });
+  const [validationOpen, setValidationOpen] = useState(false);
 
   if (!isOpen) return null;
 
@@ -31,7 +33,7 @@ export default function AssignSubscriptionModal({
       !formData.startDate ||
       !formData.renewalDate
     ) {
-      alert("Please fill in all required fields");
+      setValidationOpen(true);
       return;
     }
 
@@ -55,6 +57,7 @@ export default function AssignSubscriptionModal({
   };
 
   return (
+    <>
     <div className="fixed inset-0 bg-black/50 bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4">
         {/* Header */}
@@ -157,5 +160,7 @@ export default function AssignSubscriptionModal({
         </div>
       </div>
     </div>
+    <AppDialog open={validationOpen} title="Complete the required fields" message="Enter the business name, subscription plan, start date, and renewal date before assigning the subscription." confirmLabel="Got it" onConfirm={() => setValidationOpen(false)} onClose={() => setValidationOpen(false)} />
+    </>
   );
 }

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import { Info } from "lucide-react";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import { useOperationMutationMutation, useOperationRecordQuery } from "@/redux/services/operationsApi";
+import { useRefundPolicyQuery, useUpsertRefundPolicyMutation } from "@/redux/services/operationsApi";
 import { ApiError, buttonClass, fieldClass, Message } from "@/components/operations/Workspace";
 
 type RefundPolicyTier = {
@@ -41,11 +42,15 @@ export default function RefundPolicySection({
 }) {
   const { user } = useCurrentUser();
   const resource = serviceType === "catering" ? "catering" : "event-centers";
-  const result = useOperationRecordQuery(
-    `/${resource}/${encodeURIComponent(serviceId)}/refund-policy`,
-    { skip: !serviceId },
+  const result = useRefundPolicyQuery(
+    { resource, serviceId },
+    {
+      skip: !serviceId,
+      refetchOnMountOrArgChange: false,
+      refetchOnFocus: false,
+    },
   );
-  const [mutate, mutation] = useOperationMutationMutation();
+  const [mutate, mutation] = useUpsertRefundPolicyMutation();
   const policy = result.data as RefundPolicy | undefined;
   const canManage = Boolean(
     user &&
@@ -87,12 +92,7 @@ export default function RefundPolicySection({
       })),
     };
     try {
-      await mutate({
-        url: `/${resource}/${encodeURIComponent(serviceId)}/refund-policy`,
-        method: "POST",
-        body,
-      }).unwrap();
-      await result.refetch();
+      await mutate({ resource, serviceId, body }).unwrap();
       setNotice("Refund policy saved.");
     } catch (error) {
       setSaveError(error);
@@ -157,7 +157,13 @@ export default function RefundPolicySection({
           {allowRefunds && (
             <>
               <label className="block text-sm text-gray-700">
-                Minimum notice for a refund (days)
+                <span className="flex items-center gap-2">
+                  Minimum notice for a refund (days)
+                  <RefundPolicyInfo
+                    label="About minimum notice"
+                    text="Customers must request a refund at least this many days before the event. A request made closer to the event is outside this refund policy. This is not the provider's response time."
+                  />
+                </span>
                 <input
                   className={`${fieldClass} mt-1`}
                   type="number"
@@ -185,7 +191,13 @@ export default function RefundPolicySection({
                     key={index}
                   >
                     <label className="text-sm text-gray-700">
-                      Minimum days before event
+                      <span className="flex items-center gap-2">
+                        Minimum days before event
+                        <RefundPolicyInfo
+                          label={`About refund tier ${index + 1}`}
+                          text="This tier applies when a refund is requested at least this many days before the event. If more than one tier matches, the app uses the tier with the highest qualifying day threshold."
+                        />
+                      </span>
                       <input
                         className={`${fieldClass} mt-1`}
                         type="number"
@@ -262,5 +274,30 @@ export default function RefundPolicySection({
         </form>
       )}
     </section>
+  );
+}
+
+function RefundPolicyInfo({ label, text }: { label: string; text: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="relative inline-flex">
+      <button
+        type="button"
+        aria-label={label}
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        className="inline-grid h-5 w-5 place-items-center rounded-full text-slate-500 hover:bg-blue-50 hover:text-blue-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600"
+      >
+        <Info size={15} aria-hidden="true" />
+      </button>
+      {open && (
+        <span
+          role="status"
+          className="absolute left-0 top-7 z-20 w-64 rounded-lg border border-slate-200 bg-white p-3 text-xs font-normal leading-5 text-slate-700 shadow-lg"
+        >
+          {text}
+        </span>
+      )}
+    </span>
   );
 }

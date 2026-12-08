@@ -6,12 +6,12 @@ export default function ElevateEvents() {
       <div className="max-w-4xl mx-auto px-4 flex flex-col md:flex-row justify-center gap-20">
         <div>
           <Image
-            src="/cateringServices.png"
+            src="/cateringServices.webp"
             alt="catering setup"
             className="w-[500px] h-[400px] rounded-lg shadow-sm"
             width={500}
             height={400}
-            unoptimized
+            sizes="(max-width: 768px) 100vw, 500px"
           />
         </div>
         <div className="max-w-md">

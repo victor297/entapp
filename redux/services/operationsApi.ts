@@ -4,9 +4,15 @@ import { type ApiRecord } from "@/lib/operations";
 import { fetchScopedRecords, fetchCustomerBookings, operationError } from "@/lib/scoped-records";
 
 type Query = { resource: string; params?: Record<string, string | number | undefined> };
+export interface WithdrawalBank { name: string; code: string }
+export interface ResolvedBankAccount { accountName: string; accountNumber: string }
 export const operationsApi = createApi({
-  reducerPath: "operationsApi", tagTypes: ["Operations"],
+  reducerPath: "operationsApi", tagTypes: ["Operations", "RefundPolicy"],
   baseQuery: baseQueryWithReauth,
+  keepUnusedDataFor: 24 * 60 * 60,
+  refetchOnMountOrArgChange: false,
+  refetchOnFocus: false,
+  refetchOnReconnect: false,
   endpoints: builder => ({
     providerInvoices: builder.query<ApiRecord[], string>({
       async queryFn(userId, _api, _extra, baseQuery) {
@@ -25,6 +31,33 @@ export const operationsApi = createApi({
       }, providesTags: ["Operations"],
     }),
     operationRecord: builder.query<ApiRecord, string>({ query: url => url, providesTags: ["Operations"] }),
+    withdrawalBanks: builder.query<WithdrawalBank[], void>({
+      query: () => "/withdrawals/banks",
+      keepUnusedDataFor: 60 * 60,
+    }),
+    resolveWithdrawalAccount: builder.mutation<ResolvedBankAccount, { accountNumber: string; bankCode: string }>({
+      query: ({ accountNumber, bankCode }) => ({
+        url: `/withdrawals/resolve-account?accountNumber=${encodeURIComponent(accountNumber)}&bankCode=${encodeURIComponent(bankCode)}`,
+        method: "GET",
+      }),
+    }),
+    refundPolicy: builder.query<ApiRecord, { resource: "catering" | "event-centers"; serviceId: string }>({
+      query: ({ resource, serviceId }) => `/${resource}/${encodeURIComponent(serviceId)}/refund-policy`,
+      providesTags: (_result, _error, arg) => [{ type: "RefundPolicy", id: `${arg.resource}:${arg.serviceId}` }],
+    }),
+    upsertRefundPolicy: builder.mutation<ApiRecord, {
+      resource: "catering" | "event-centers";
+      serviceId: string;
+      body: unknown;
+    }>({
+      query: ({ resource, serviceId, body }) => ({
+        url: `/${resource}/${encodeURIComponent(serviceId)}/refund-policy`,
+        method: "POST",
+        body,
+        responseHandler: "content-type",
+      }),
+      invalidatesTags: (_result, _error, arg) => [{ type: "RefundPolicy", id: `${arg.resource}:${arg.serviceId}` }],
+    }),
     operationMutation: builder.mutation<ApiRecord, { url: string; method: "POST" | "PATCH" | "DELETE"; body?: unknown }>({
       query: args => ({ ...args, responseHandler: "content-type" }), invalidatesTags: ["Operations"],
     }),
@@ -36,4 +69,14 @@ export const operationsApi = createApi({
     }),
   }),
 });
-export const { useOperationListQuery, useOperationRecordQuery, useOperationMutationMutation, useCustomerBookingsQuery, useProviderInvoicesQuery } = operationsApi;
+export const {
+  useOperationListQuery,
+  useOperationRecordQuery,
+  useWithdrawalBanksQuery,
+  useResolveWithdrawalAccountMutation,
+  useOperationMutationMutation,
+  useRefundPolicyQuery,
+  useUpsertRefundPolicyMutation,
+  useCustomerBookingsQuery,
+  useProviderInvoicesQuery,
+} = operationsApi;

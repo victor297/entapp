@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import type { NewCity, State, Country } from "@/types/geography.types";
+import SearchableSelect from "@/components/ui/SearchableSelect";
 
 interface AddCityModalProps {
   isOpen: boolean;
@@ -14,6 +15,8 @@ export default function AddCityModal({
   isOpen,
   onClose,
   onSubmit,
+  states,
+  countries,
 }: AddCityModalProps) {
   const [formData, setFormData] = useState<NewCity>({
     cityName: "",
@@ -77,20 +80,34 @@ export default function AddCityModal({
             />
           </div>
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              State/Province
-            </label>
-            <input
-              type="text"
-              name="state"
-              value={formData.state}
-              onChange={handleChange}
-              placeholder="California"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-900 placeholder:text-gray-500"
-              required
-            />
-          </div>
+          <label className="block text-sm font-medium text-gray-700">Country
+            <div className="mt-1">
+              <SearchableSelect
+                value={formData.countryId}
+                options={countries.filter((country) => !country.deletedAt).map((country) => ({ value: country.id, label: country.name }))}
+                onChange={(countryId) => {
+                  const country = countries.find((row) => row.id === countryId);
+                  setFormData((current) => ({ ...current, countryId, country: country?.name || "", stateId: "", state: "" }));
+                }}
+                placeholder="Search and select a country"
+              />
+            </div>
+          </label>
+
+          <label className="block text-sm font-medium text-gray-700">State/Province
+            <div className="mt-1">
+              <SearchableSelect
+                value={formData.stateId}
+                options={states.filter((state) => !state.deletedAt && state.countryId === formData.countryId).map((state) => ({ value: state.id, label: state.name }))}
+                onChange={(stateId) => {
+                  const state = states.find((row) => row.id === stateId);
+                  setFormData((current) => ({ ...current, stateId, state: state?.name || "" }));
+                }}
+                placeholder={formData.countryId ? "Search and select a state" : "Select a country first"}
+                disabled={!formData.countryId}
+              />
+            </div>
+          </label>
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">

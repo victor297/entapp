@@ -118,10 +118,10 @@ const DatePicker: React.FC<DatePickerProps> = ({
       ? localStorage.getItem("user_id") || sessionStorage.getItem("user_id")
       : null;
   const { user: currentUser } = useCurrentUser();
-  const feeSettings = useOperationRecordQuery("/admin/app-settings", {
+  const feeSettings = useOperationRecordQuery("/app-settings/service-charge", {
     skip: !isOpen,
   });
-  const policyListing = useOperationRecordQuery(
+  const serviceListing = useOperationRecordQuery(
     `/${serviceType === "CATERING" ? "catering" : "event-centers"}/${serviceId}`,
     { skip: !isOpen },
   );
@@ -139,9 +139,7 @@ const DatePicker: React.FC<DatePickerProps> = ({
     isServiceChargeResolved && !hasConfiguredServiceCharge;
   const serviceCharge = hasConfiguredServiceCharge
     ? configuredServiceCharge
-    : serviceFeeNotIncluded
-      ? 1500
-      : null;
+    : null;
 
   const allSlots = useOperationListQuery(
     { resource: "/timeslot", params: { serviceId } },
@@ -253,28 +251,27 @@ const DatePicker: React.FC<DatePickerProps> = ({
     const selectedSlot = availableTimeSlots.find((s) => s.id === timeSlotId);
     if (!selectedSlot) return;
 
-    setSelectedTimeSlotIds((prev) => {
-      // check if any already selected slot has same start & end
-      const hasConflict = prev.some((id) => {
-        const slot = availableTimeSlots.find((s) => s.id === id);
-        return (
-          slot &&
-          slot.start === selectedSlot.start &&
-          slot.end === selectedSlot.end
-        );
-      });
+    // A selected slot must always be removable. Check for a conflicting slot
+    // only when adding one; checking first made a selected slot impossible to
+    // deselect when two records shared the same displayed time.
+    if (selectedTimeSlotIds.includes(timeSlotId)) {
+      setSelectedTimeSlotIds((prev) => prev.filter((id) => id !== timeSlotId));
+      setBookingError(null);
+      return;
+    }
 
-      if (hasConflict) {
-        // optional: show error message instead of silently ignoring
-        setBookingError("This time slot is already selected.");
-        return prev;
-      }
-
-      // toggle selection normally
-      return prev.includes(timeSlotId)
-        ? prev.filter((id) => id !== timeSlotId)
-        : [...prev, timeSlotId];
+    const hasConflict = selectedTimeSlotIds.some((id) => {
+      const slot = availableTimeSlots.find((item) => item.id === id);
+      return slot && slot.start === selectedSlot.start && slot.end === selectedSlot.end;
     });
+
+    if (hasConflict) {
+      setBookingError("This time slot is already selected.");
+      return;
+    }
+
+    setSelectedTimeSlotIds((prev) => [...prev, timeSlotId]);
+    setBookingError(null);
   };
 
   const handleSpecialRequirementToggle = (requirement: SpecialRequirement) => {
@@ -352,13 +349,9 @@ const DatePicker: React.FC<DatePickerProps> = ({
           item: serviceName,
           amount: startPrice,
         })),
-        billingAddress: {
-          street,
-          city,
-          state,
-          country,
-          postal,
-        },
+        ...(serviceType === "CATERING"
+          ? { billingAddress: { street, city, state, country, postal } }
+          : {}),
         dueDate: calculateDueDate(), // Set due date to 7 days from now
         isTermsAccepted,
         isCancellationPolicyAccepted,
@@ -491,7 +484,8 @@ const DatePicker: React.FC<DatePickerProps> = ({
           <h2 className="text-xl font-semibold text-gray-700">
             {step === 1 && "Select Date & Time"}
             {step === 2 && "Event Details"}
-            {step === 3 && "Billing Information"}
+            {step === 3 &&
+              (serviceType === "CATERING" ? "Billing Information" : "Terms & Policies")}
             {step === 4 && "Review & Confirm"}
             {step === 5 && "Booking Confirmed!"}
           </h2>
@@ -666,7 +660,9 @@ const DatePicker: React.FC<DatePickerProps> = ({
                           {availableTimeSlots.map((slot) => (
                             <button
                               key={slot.id}
+                              type="button"
                               onClick={() => handleTimeSlotSelect(slot.id)}
+                              aria-pressed={selectedTimeSlotIds.includes(slot.id)}
                               className={`p-3 border rounded-lg text-center ${
                                 selectedTimeSlotIds.includes(slot.id)
                                   ? "border-blue-600 bg-blue-50 text-blue-700"
@@ -850,7 +846,9 @@ const DatePicker: React.FC<DatePickerProps> = ({
                   disabled={!eventName || !eventType}
                   className="px-6 py-3 bg-blue-600 text-white rounded-lg disabled:bg-gray-300 disabled:cursor-not-allowed"
                 >
-                  Next: Billing Information
+                  {serviceType === "CATERING"
+                    ? "Next: Billing Information"
+                    : "Next: Terms & Policies"}
                 </button>
               </div>
             </div>
@@ -859,12 +857,14 @@ const DatePicker: React.FC<DatePickerProps> = ({
           {/* Step 3: Billing Information */}
           {step === 3 && (
             <div className="space-y-6">
-              <div className="flex items-center text-gray-600 mb-4">
-                <MapPin className="w-5 h-5 mr-2" />
-                <span>Enter your billing information</span>
-              </div>
+              {serviceType === "CATERING" && (
+                <>
+                  <div className="flex items-center text-gray-600 mb-4">
+                    <MapPin className="w-5 h-5 mr-2" />
+                    <span>Enter your billing information</span>
+                  </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-gray-600">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-gray-600">
                 <div className="md:col-span-2">
                   <label className="block text-sm font-medium mb-1">
                     Street Address *
@@ -929,7 +929,9 @@ const DatePicker: React.FC<DatePickerProps> = ({
                     required
                   />
                 </div>
-              </div>
+                  </div>
+                </>
+              )}
 
               {/* Terms and Policies */}
               <div className="border-t pt-6 mt-6 text-gray-600">
@@ -988,11 +990,8 @@ const DatePicker: React.FC<DatePickerProps> = ({
                 <button
                   onClick={() => setStep(4)}
                   disabled={
-                    !street ||
-                    !city ||
-                    !state ||
-                    !country ||
-                    !postal ||
+                    (serviceType === "CATERING" &&
+                      (!street || !city || !state || !country || !postal)) ||
                     !isTermsAccepted ||
                     !isCancellationPolicyAccepted ||
                     !isLiabilityWaiverSigned
@@ -1232,11 +1231,11 @@ const DatePicker: React.FC<DatePickerProps> = ({
                   Cancellation policy and terms
                 </h3>
                 <p className="whitespace-pre-line">
-                  {policyListing.data?.cancellationPolicy ||
+                  {serviceListing.data?.cancellationPolicy ||
                     "The cancellation policy is unavailable. Contact the provider before confirming."}
                 </p>
                 <p className="mt-3 whitespace-pre-line">
-                  {policyListing.data?.termsOfUse || ""}
+                  {serviceListing.data?.termsOfUse || ""}
                 </p>
                 <p className="mt-3">
                   An exact refund preview is not currently available. Any refund
@@ -1372,13 +1371,13 @@ const DatePicker: React.FC<DatePickerProps> = ({
 
                 {/* Payment Date Picker and Pay Button */}
                 <div className="mt-6 pt-4 border-t">
-                  <h4 className="font-medium mb-3">Select Payment Date</h4>
+                  {/* <h4 className="font-medium mb-3">Select Payment Date</h4>
                   <input
                     type="date"
                     value={paymentDate}
                     className="w-full p-2 border rounded mb-4"
                     onChange={(e) => setPaymentDate(e.target.value)}
-                  />
+                  /> */}
 
                   {/* Check if amount meets minimum requirement */}
                   {Number(bookingResponse?.amountDue ?? 0) < 100 ? (

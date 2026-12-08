@@ -18,6 +18,7 @@ import Pagination from "@/components/providers/Pagination";
 import CreateBookingModal from "../../../../components/modals/CreateBookingModal";
 import ListingSubscriptionStatus from "@/components/providers/ListingSubscriptionStatus";
 import RefundPolicySection from "@/components/listings/RefundPolicySection";
+import { SkeletonBlock } from "@/components/operations/LoadingSkeleton";
 
 const LoadingSpinner = () => {
   return (
@@ -323,7 +324,7 @@ export default function EventCenterDetails() {
               </h2>
             </div>
             {isTimeSlotsLoading ? (
-              <p className="text-sm text-gray-500">Loading time slots...</p>
+              <div role="status" aria-label="Loading time slots" className="space-y-2"><SkeletonBlock className="h-4 w-40" /><SkeletonBlock className="h-10 w-full" /><SkeletonBlock className="h-10 w-full" /></div>
             ) : timeSlotsError ? (
               <p className="text-sm text-red-500">Error loading time slots.</p>
             ) : !timeSlotsData?.data.length ? (

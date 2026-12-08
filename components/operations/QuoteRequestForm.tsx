@@ -6,6 +6,7 @@ import { useOperationListQuery, useOperationRecordQuery } from "@/redux/services
 import { ApiError, Message, fieldClass, buttonClass } from "./Workspace";
 import { serializeQuoteRequestNotes } from "@/lib/quote-details";
 import Link from "next/link";
+import CountryStateFields from "@/components/ui/CountryStateFields";
 
 export default function QuoteRequestForm({ isOpen, onClose, serviceId, serviceName, serviceType }: { isOpen: boolean; onClose: () => void; serviceId: string; serviceName: string; serviceType: "EVENTCENTER" | "CATERING" }) {
   const { userId } = useCurrentUser(); const [request, action] = useRequestQuoteMutation(); const [error, setError] = useState<unknown>(); const [quoteId, setQuoteId] = useState("");
@@ -80,6 +81,9 @@ export default function QuoteRequestForm({ isOpen, onClose, serviceId, serviceNa
     try {
       if (!userId) throw new Error("Please sign in to request a quote.");
       if (!selected.length || !accepted) throw new Error("Select available time slots and accept the listing terms.");
+      if (serviceType === "CATERING" && (!address.country || !address.state)) {
+        throw new Error("Select a country and state for the catering event location.");
+      }
       const numericBudget = Number(budget);
       if (!Number.isFinite(numericBudget) || numericBudget <= 0) throw new Error("Enter a valid budget.");
       const noOfGuest = Number(eventDetails.noOfGuest);
@@ -107,7 +111,7 @@ export default function QuoteRequestForm({ isOpen, onClose, serviceId, serviceNa
           dietaryRequirements: eventDetails.dietaryRequirements.trim() || undefined,
           specialRequests: eventDetails.specialRequests.trim() || undefined,
         }),
-        billingAddress: address,
+        ...(serviceType === "CATERING" ? { billingAddress: address } : {}),
         isTermsAccepted: true,
         isCancellationPolicyAccepted: true,
         isLiabilityWaiverSigned: true,
@@ -203,7 +207,7 @@ export default function QuoteRequestForm({ isOpen, onClose, serviceId, serviceNa
         <p className="mt-3 text-sm text-gray-600" aria-live="polite">{selected.length} time slot{selected.length === 1 ? "" : "s"} selected</p>
       </>}
     </fieldset>
-    <fieldset className="grid gap-4 sm:grid-cols-2"><legend className="mb-3 font-semibold">Billing address</legend>{Object.entries(address).map(([key,value]) => <label className="capitalize" key={key}>{key}<input className={fieldClass} required maxLength={200} value={value} onChange={e => setAddress({ ...address, [key]: e.target.value })} /></label>)}</fieldset>
+    {serviceType === "CATERING" && <fieldset className="grid gap-4 rounded-xl border p-4 sm:grid-cols-2"><legend className="px-1 font-semibold">Catering event location</legend>{(["street", "city", "postal"] as const).map(key => <label className="capitalize" key={key}>{key}<input className={fieldClass} required maxLength={200} value={address[key]} onChange={e => setAddress({ ...address, [key]: e.target.value })} /></label>)}<CountryStateFields country={address.country} state={address.state} onCountryChange={country => setAddress(current => ({ ...current, country, state: "" }))} onStateChange={state => setAddress(current => ({ ...current, state }))} countryId="quote-country" stateId="quote-state" /></fieldset>}
     <section className="rounded-lg bg-gray-50 p-4"><h3 className="font-semibold">Terms and cancellation policy</h3><p className="whitespace-pre-wrap">{listing.data?.termsOfUse || "Terms were not returned for this listing."}</p><p className="mt-3 whitespace-pre-wrap">{listing.data?.cancellationPolicy || "Ask the provider for their cancellation policy."}</p></section>
     <label className="flex items-start gap-3"><input type="checkbox" required checked={accepted} onChange={e => setAccepted(e.target.checked)} />I accept the listing terms, cancellation policy and liability waiver.</label>
     {Boolean(error) && <ApiError error={error} />}<button className={buttonClass} disabled={action.isLoading || !userId || !selected.length}>{action.isLoading ? "Submitting…" : "Submit quote request"}</button>

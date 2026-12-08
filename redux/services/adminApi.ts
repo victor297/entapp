@@ -201,6 +201,7 @@ export interface SubscriptionPlan {
   id: string;
   plan: string;
   amount: number;
+  currency?: string;
   timeFrame: number;
   status: string;
   createdAt: string;
@@ -242,6 +243,7 @@ export interface PaginatedSubscriptionResponse {
 export interface CreateSubscriptionPlanRequest {
   plan: string;
   amount: number;
+  currency?: string;
   timeFrame: number;
   status: string;
 }
@@ -249,6 +251,7 @@ export interface CreateSubscriptionPlanRequest {
 export interface UpdateSubscriptionPlanRequest {
   plan?: string;
   amount?: number;
+  currency?: string;
   timeFrame?: number;
   status?: string;
 }
@@ -257,6 +260,9 @@ export interface UpdateSubscriptionPlanRequest {
 export interface AppSettings {
   id: string;
   serviceCharge: number;
+  serviceChargeByCurrency?: Record<string, number>;
+  defaultCurrency?: string;
+  enabledCurrencies?: string[];
   kycMethod: string;
   notifyOnRequest: boolean;
   notifyCertifiedOnly: boolean;
@@ -269,6 +275,9 @@ export interface AppSettings {
 
 export interface UpdateAppSettingsRequest {
   serviceCharge: number;
+  serviceChargeByCurrency?: Record<string, number>;
+  defaultCurrency?: string;
+  enabledCurrencies?: string[];
   notifyOnRequest: boolean;
   notifyCertifiedOnly: boolean;
   visibleToCertifiedOnly: boolean;
@@ -278,6 +287,10 @@ export const adminApi = createApi({
   reducerPath: "adminApi",
   baseQuery: baseQueryWithReauth,
   tagTypes: ["Country", "State", "Payment", "Invoice", "User", "SubscriptionPlan", "AppSettings", "Subscription"],
+  keepUnusedDataFor: 24 * 60 * 60,
+  refetchOnMountOrArgChange: false,
+  refetchOnFocus: false,
+  refetchOnReconnect: false,
   endpoints: (builder) => ({
     getCountries: builder.query<
       PaginatedCountryResponse,

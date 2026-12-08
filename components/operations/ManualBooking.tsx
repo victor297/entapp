@@ -10,21 +10,19 @@ import { parseQuoteRequestNotes } from "@/lib/quote-details";
 function invoiceQuoteFromRecord(row: ApiRecord): { quote: InvoicePreparationQuote; timeslotIds: string[] } | null {
   const serviceType = row.serviceType;
   if (serviceType !== "EVENTCENTER" && serviceType !== "CATERING") return null;
-  const billingAddress = row.billingAddress;
-  if (!billingAddress || typeof billingAddress !== "object") return null;
-  const address = billingAddress as Record<string, unknown>;
-  const street = address.street;
-  const city = address.city;
-  const state = address.state;
-  const country = address.country;
-  const postal = address.postal;
-  if (
-    typeof street !== "string" || !street ||
-    typeof city !== "string" || !city ||
-    typeof state !== "string" || !state ||
-    typeof country !== "string" || !country ||
-    typeof postal !== "string" || !postal
-  ) return null;
+  // Event-center quotes collect the event venue from the listing, not the
+  // customer's billing address. Catering quotes still carry the event location.
+  const billingAddress = row.billingAddress && typeof row.billingAddress === "object"
+    ? row.billingAddress as Record<string, unknown>
+    : {};
+  const address = {
+    street: typeof billingAddress.street === "string" ? billingAddress.street : "",
+    city: typeof billingAddress.city === "string" ? billingAddress.city : "",
+    state: typeof billingAddress.state === "string" ? billingAddress.state : "",
+    country: typeof billingAddress.country === "string" ? billingAddress.country : "",
+    postal: typeof billingAddress.postal === "string" ? billingAddress.postal : "",
+  };
+  if (serviceType === "CATERING" && Object.values(address).some(value => !value.trim())) return null;
   if (typeof row.id !== "string" || typeof row.customerId !== "string" || typeof row.serviceId !== "string") return null;
   if (typeof row.isTermsAccepted !== "boolean" || typeof row.isCancellationPolicyAccepted !== "boolean" || typeof row.isLiabilityWaiverSigned !== "boolean") return null;
   if (typeof row.source !== "string") return null;
@@ -46,13 +44,7 @@ function invoiceQuoteFromRecord(row: ApiRecord): { quote: InvoicePreparationQuot
       customerId: row.customerId,
       serviceId: row.serviceId,
       serviceType,
-      billingAddress: {
-        street,
-        city,
-        state,
-        country,
-        postal,
-      },
+      billingAddress: address,
       isTermsAccepted: row.isTermsAccepted,
       isCancellationPolicyAccepted: row.isCancellationPolicyAccepted,
       isLiabilityWaiverSigned: row.isLiabilityWaiverSigned,

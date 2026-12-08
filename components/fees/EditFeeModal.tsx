@@ -19,7 +19,7 @@ export default function EditFeeModal({
     feeName: "",
     type: "",
     amount: 0,
-    currency: "USD",
+    currency: "NGN",
     description: "",
     status: "Active",
   });
@@ -164,10 +164,12 @@ export default function EditFeeModal({
                 className="w-full px-4 placeholder-gray-500 py-2.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none bg-white"
                 required
               >
-                <option value="USD">USD</option>
-                <option value="EUR">EUR</option>
-                <option value="GBP">GBP</option>
                 <option value="NGN">NGN</option>
+                <option value="USD">USD</option>
+                <option value="GHS">GHS</option>
+                <option value="ZAR">ZAR</option>
+                <option value="KES">KES</option>
+                <option value="XOF">XOF</option>
               </select>
             </div>
           </div>

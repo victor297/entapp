@@ -1,19 +1,18 @@
 # Frontend checklist and backend dependencies
 
-Reviewed against the backend source in this workspace on 9 November 2026. All implementation changes are in `frontend/`. No backend code or production data was changed. The deployed API may differ from this checkout.
+Reviewed against the backend source in this workspace on 29 November 2026. Frontend and targeted backend implementation changes are included. No production data was changed; previously created pending second invoices were left untouched. The deployed API may differ from this checkout.
 
 **Implemented** means connected to an existing contract and checked locally. **Partial** identifies the supported portion and its remaining dependency. **Blocked** needs backend support. **Deferred** needs the product or workflow decision specified in the checklist. An unavailable page is not counted as an implemented backend workflow.
 
 ## Main remaining dependencies
 
-1. Customer/provider accounts cannot read `/admin/app-settings`. Booking creation requires its exact `serviceCharge`. Booking confirmation is disabled when that fee cannot be obtained; there is no hardcoded substitute. A public fee or booking-preview endpoint is needed to restore new customer/provider booking submissions.
+1. Customers and providers read the configured fee from `GET /app-settings/service-charge`; booking confirmation and invoice generation remain disabled when the fee cannot be obtained. The full `/admin/app-settings` endpoint stays restricted to admins.
 2. The booking and quote services drop the `customerId` filter. Customer bookings are discovered safely through the customer's invoices and checked individually. Quotes submitted in this browser retain direct links. Complete customer booking and quote history needs backend scoping.
 3. Quote status is currently `InvoiceStatus`, and its update DTO validates a different enum. Accept/reject/decline and accepted-quote conversion need a consistent finalized workflow.
 4. Booking rescheduling does not map the supplied slot IDs into the database relations. The booking enum has no `COMPLETED`. Cancellation updates status, but does not itself release slots or confirm a refund.
 5. Refund and withdrawal RPC handlers and service implementations are commented out. Saved bank accounts and customer saved payment methods have no usable contracts. These pages explain availability without fake success actions.
 6. Notification list/read handlers and review routes are disabled. There are no fabricated notifications, unread counts, reviews or testimonials.
-7. Fee creation/editing is connected, but `CreateFeeDto` applies string-length validation to a numeric amount and rejects the short `KYC` name. The frontend sends the intended numeric contract and displays errors; backend validators need correction.
-8. Promotion activation, moderation, commission, KYC and external-customer workflows need backend/product completion.
+7. Featured-plan invoice amount validation, promotion activation, moderation, commission, KYC review workflows and external-customer flows still need backend/product completion.
 
 ## Listing discovery
 
@@ -127,7 +126,7 @@ Implementation: `components/operations/SubscriptionsPage.tsx`, `FeesPage.tsx`, p
 | SUB-02 | Partial | Confirmed deactivation PATCH sets `INACTIVE`. Refunds, renewal cancellation semantics and immediate listing-status synchronization need backend workflow support. |
 | SUB-03 | Implemented | Fees display actual backend records. |
 | SUB-04 | Implemented | Fees and subscription prices display NGN; invoices/wallets use their returned currency. |
-| SUB-05 | Partial | Add/edit/delete/status actions are wired with errors and confirmations. Numeric amount/KYC-name validation bugs prevent reliable create/edit until backend validators are fixed. |
+| SUB-05 | Implemented | Add/edit/delete/status actions are wired with errors and confirmations. Fee DTOs validate numeric non-negative amounts and accept the configured KYC/CERTIFICATION enum values; KYC/certification invoices are checked against the active configured fee. Featured-plan invoice validation remains outstanding. |
 | SUB-06 | Blocked | Promotion purchase is not offered before backend payment/activation is complete. |
 | SUB-07 | Partial | Catering catalogue cards display the real `isFeatured` flag, excluding expired promotions. Venue promotion display requires a corresponding backend field. No fake promoted ranking is applied. |
 
@@ -206,11 +205,14 @@ Forgot-password uses a **reset link**, not an OTP entry workflow: the backend co
 
 The individual `/users/:id` read route is admin-only. Login supplies a sanitized current-user snapshot for customer/provider headers and role navigation. Old sessions without that snapshot are asked to sign in again. Passwords, refresh tokens and unrelated user data are not copied into this profile snapshot. Backend authorization remains authoritative.
 
-## Backend evidence inspected (read only)
+## Backend evidence inspected and updated
 
 - `backend/apps/apigateway/src/booking/booking.service.ts`, `backend/apps/booking/src/booking.service.ts`, `backend/libs/contracts/src/booking/`: filter forwarding, booking updates, fees and enums.
 - `backend/apps/apigateway/src/payment/payment.controller.ts`, `backend/apps/payments/src/payments.controller.ts`: actual HTTP routes versus enabled RPC handlers.
 - `backend/apps/payments/src/services/{invoice,wallet,subscription,fees,refund,withdrawal}.service.ts`: balances, invoices, subscription status and disabled financial processing.
+- Follow-up invoices omit the original service-charge item. Wallet settlement now applies only the unpaid remainder of a booking's configured service charge across its invoices and partial payments, with the booking's first invoice locked to serialize concurrent payments. Older pending invoices were not rewritten.
+- KYC and certification invoice amounts are checked against the active configured fee. Fee DTO validation now accepts KYC and non-negative two-decimal numeric amounts.
+- Slow Prisma SQL events retain SQL and duration; correlated Prisma operation logs capture model/action, duration and the request trace ID where AsyncLocalStorage is available.
 - `backend/libs/contracts/src/payments/{create-payments,update-payments}.dto.ts`: supported fields and fee validators.
 - `backend/apps/apigateway/src/users/users.controller.ts`: profile access and password reset flow.
 - `backend/apps/notifications/src/notifications.controller.ts`: disabled notification read/list handlers.

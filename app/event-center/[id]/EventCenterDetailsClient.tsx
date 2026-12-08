@@ -11,6 +11,7 @@ import FeaturedVenues from "@/components/layouts/FeaturedVenues";
 import Footer from "@/components/layouts/Footer";
 import DatePicker from "@/components/ui/DatePicker";
 import type { EventCenter } from "@/redux/services/eventsApi";
+import { useGetCountriesQuery, useGetStatesQuery } from "@/redux/services/eventsApi";
 import QuoteRequest from "@/components/ui/QuoteRequest";
 import { useAuthRedirect } from "@/hooks/useAuthRedirect";
 import RefundPolicySection from "@/components/listings/RefundPolicySection";
@@ -40,6 +41,18 @@ export default function EventCenterDetailsClient({
   eventCenter: EventCenter;
 }) {
   const { isCheckingAuth, requireAuth } = useAuthRedirect();
+  const states = useGetStatesQuery({ limit: 1000, offset: 0 });
+  const countries = useGetCountriesQuery({ limit: 500, offset: 0 });
+  const eventState = states.data?.docs.find((state) => state.id === eventCenter.location);
+  const eventCountry = countries.data?.docs.find((country) => country.id === eventState?.countryId);
+  const venueAddress = [
+    eventCenter.streetAddress,
+    eventCenter.streetAddress2,
+    eventCenter.city,
+    eventState?.name,
+    eventCountry?.name,
+    eventCenter.postal,
+  ].filter(Boolean).join(", ");
 
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
@@ -114,15 +127,12 @@ export default function EventCenterDetailsClient({
     <main className="min-h-screen bg-white">
       <HeroWithNavbar
         isCategoryOpen={false}
-        isLocationOpen={false}
         toggleCategoryDropdown={() => {}}
-        toggleLocationDropdown={() => {}}
         handleCategoryChange={() => {}}
-        handleLocationChange={() => {}}
         onSearch={() => {}}
         showSearch={false}
         height="400px"
-        backgroundImage="url('/eventHeroImage.png')"
+        backgroundImage="url('/eventHeroImage.webp')"
         heading="Event Centers"
         subheading=""
       />
@@ -291,10 +301,7 @@ export default function EventCenterDetailsClient({
                   />
                 </svg>
                 <span className="text-gray-600 text-sm">
-                  {eventCenter.streetAddress}
-                  {eventCenter.streetAddress2 &&
-                    `, ${eventCenter.streetAddress2}`}
-                  {eventCenter.city && `, ${eventCenter.city}`}
+                  {venueAddress || eventCenter.city || "Location not provided"}
                 </span>
               </div>
             </div>

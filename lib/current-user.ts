@@ -1,11 +1,30 @@
 import type { UserResponse } from "@/redux/services/authApi";
 
-export type CurrentUser = Pick<UserResponse, "id" | "firstName" | "lastName" | "email" | "userType" | "status" | "isEmailVerified" | "serviceProvider">;
+export type CurrentUser = Pick<UserResponse, "id" | "firstName" | "lastName" | "email" | "userType" | "status" | "isEmailVerified" | "serviceProvider" | "streetAddress" | "streetAddress2" | "city" | "state" | "country" | "location">;
+
+/**
+ * Returns the most useful signed-in destination for shared public CTAs.
+ * Keeping this in one place prevents landing-page actions from becoming
+ * stale when the authenticated user's role changes.
+ */
+export function getAccountHref(user?: CurrentUser): string {
+  if (!user) return "/customer";
+  if (String(user.userType) === "ADMIN") return "/admin";
+  if (String(user.userType) === "SERVICE_PROVIDER") {
+    return String(user.serviceProvider?.serviceType) === "CATERING"
+      ? "/cateringServiceManagement/cateringServiceDashboard"
+      : "/eventServiceManagement/eventServiceDashboard";
+  }
+  return "/customer";
+}
+
 export function persistCurrentUser(user: UserResponse) {
   if (typeof window === "undefined") return;
   const profile: CurrentUser = {
     id: user.id, firstName: user.firstName, lastName: user.lastName, email: user.email,
     userType: user.userType, status: user.status, isEmailVerified: user.isEmailVerified,
+    streetAddress: user.streetAddress, streetAddress2: user.streetAddress2,
+    city: user.city, state: user.state, country: user.country, location: user.location,
     serviceProvider: user.serviceProvider ? {
       id: user.serviceProvider.id, businessName: user.serviceProvider.businessName,
       serviceType: user.serviceProvider.serviceType, businessLogo: user.serviceProvider.businessLogo,

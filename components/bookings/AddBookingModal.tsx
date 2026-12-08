@@ -189,7 +189,7 @@ export default function AddBookingModal({
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
-                Total Amount ($)
+                Total Amount
               </label>
               <input
                 type="number"

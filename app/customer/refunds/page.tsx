@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import {
   ApiError,
   fieldClass,
@@ -11,13 +11,14 @@ import {
 } from "@/components/operations/Workspace";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { money, type ApiRecord } from "@/lib/operations";
-import { useOperationListQuery } from "@/redux/services/operationsApi";
+import { useOperationListQuery, useOperationMutationMutation, useOperationRecordQuery } from "@/redux/services/operationsApi";
 
 interface RefundRecord extends ApiRecord {
   createdAt?: string;
   deductionAmount?: number | string;
   deductionPercentage?: number | string;
   payment?: {
+    amount?: number | string;
     currency?: string;
     reference?: string;
   };
@@ -54,6 +55,8 @@ function statusStyle(status?: string) {
     case "APPROVED":
     case "PROCESSING":
       return "bg-amber-100 text-amber-800";
+    case "REQUESTED":
+      return "bg-blue-100 text-blue-800";
     default:
       return "bg-blue-100 text-blue-800";
   }
@@ -64,8 +67,19 @@ export default function CustomerRefundsPage() {
   const isCustomer = Boolean(userId && user?.userType === "CUSTOMER");
   const refunds = useOperationListQuery(
     { resource: "/refunds", params: { customerId: userId } },
-    { skip: !isCustomer }
+    { skip: !isCustomer, refetchOnMountOrArgChange: true, pollingInterval: 30000 }
   );
+  const invoices = useOperationListQuery({ resource: "/invoice", params: { userId } }, { skip: !isCustomer });
+  const [invoiceId, setInvoiceId] = useState("");
+  const [paymentId, setPaymentId] = useState("");
+  const [reason, setReason] = useState("");
+  const [requestError, setRequestError] = useState<unknown>();
+  const [requestMessage, setRequestMessage] = useState("");
+  const [createRefund, createState] = useOperationMutationMutation();
+  const invoice = useOperationRecordQuery(`/invoice/${encodeURIComponent(invoiceId)}`, { skip: !invoiceId || !isCustomer });
+  const payments = invoice.data?.userId === userId && Array.isArray(invoice.data.payments)
+    ? invoice.data.payments.filter((payment: ApiRecord) => payment.status === "COMPLETED")
+    : [];
   const [statusFilter, setStatusFilter] = useState("ALL");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -93,19 +107,53 @@ export default function CustomerRefundsPage() {
     page * PAGE_SIZE
   );
 
+  async function submitRequest(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setRequestError(undefined);
+    setRequestMessage("");
+    try {
+      await createRefund({ url: "/refunds", method: "POST", body: { paymentId, refundReason: reason.trim() } }).unwrap();
+      setRequestMessage("Refund request submitted. The provider will review it.");
+      setPaymentId("");
+      setReason("");
+      refunds.refetch();
+    } catch (error) { setRequestError(error); }
+  }
+
   return (
     <Workspace role="customer" title="Refund requests">
       <nav className="mb-6 flex flex-wrap gap-4 text-blue-800 underline">
         <Link href="/customer/invoices">Invoices</Link>
-        <Link href="/customer/wallet">Wallet</Link>
+        {process.env.NEXT_PUBLIC_ENABLE_CUSTOMER_WALLET_FUNDING === "true" && (
+          <Link href="/customer/wallet">Wallet</Link>
+        )}
         <Link href="/customer/disputes">Disputes</Link>
       </nav>
 
-      <Message>
-        This page shows refund requests already submitted for your payments.
-        Refund requests cannot be started here because the API does not expose
-        a customer request endpoint.
-      </Message>
+      <form onSubmit={submitRequest} className="mb-8 space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
+        <h2 className="text-xl font-semibold">Request a payment refund</h2>
+        <p className="text-sm leading-6 text-slate-600">The service refund policy may deduct a percentage. Your request shows the deduction and net amount, and approved refunds are returned to the original payment method.</p>
+        <label className="block text-sm font-medium">Invoice
+          <select className={fieldClass} required value={invoiceId} onChange={event => { setInvoiceId(event.target.value); setPaymentId(""); }}>
+            <option value="">Select an invoice</option>
+            {invoices.data?.filter(row => row.userId === userId).map(row => <option key={row.id} value={row.id}>{row.reference || row.id}</option>)}
+          </select>
+        </label>
+        {invoice.error && <ApiError error={invoice.error} retry={invoice.refetch} />}
+        <label className="block text-sm font-medium">Completed payment
+          <select className={fieldClass} required value={paymentId} onChange={event => setPaymentId(event.target.value)} disabled={!payments.length}>
+            <option value="">Select a completed payment</option>
+            {payments.map((payment: ApiRecord) => <option key={payment.id} value={payment.id}>{payment.reference || payment.id} · {money(payment.amount, payment.currency)}</option>)}
+          </select>
+        </label>
+        {invoiceId && !invoice.isFetching && !payments.length && <Message>No completed payment is available for this invoice.</Message>}
+        <label className="block text-sm font-medium">Reason
+          <textarea className={fieldClass} required minLength={5} maxLength={1000} value={reason} onChange={event => setReason(event.target.value)} />
+        </label>
+        {requestMessage && <Message>{requestMessage}</Message>}
+        {Boolean(requestError) && <ApiError error={requestError} />}
+        <button className="rounded-lg bg-blue-800 px-4 py-2.5 text-white" disabled={createState.isLoading || invoice.isFetching || !payments.length}>{createState.isLoading ? "Submitting…" : "Submit refund request"}</button>
+      </form>
 
       <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
         <div>
@@ -148,7 +196,7 @@ export default function CustomerRefundsPage() {
         </div>
       </div>
 
-      {refunds.isFetching && <Message>Loading refund history…</Message>}
+      {refunds.isLoading && <Message>Loading refund history…</Message>}
       {refunds.error && (
         <ApiError error={refunds.error} retry={refunds.refetch} />
       )}
@@ -157,11 +205,11 @@ export default function CustomerRefundsPage() {
       )}
       {!refunds.error && filteredRows.length > 0 && (
         <>
-          <div className="overflow-x-auto rounded-xl border bg-white">
+          <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
             <table className="w-full text-left text-sm">
               <thead className="bg-gray-100">
                 <tr>
-                  {["Refund", "Payment", "Requested", "Amount", "Status", ""].map(
+                  {["Refund", "Payment", "Requested", "Net refund", "Status", ""].map(
                     (heading) => (
                       <th className="whitespace-nowrap p-4" key={heading}>
                         {heading}
@@ -181,10 +229,7 @@ export default function CustomerRefundsPage() {
                       {formatDate(refund.createdAt)}
                     </td>
                     <td className="whitespace-nowrap p-4">
-                      {money(
-                        refund.refundAmount,
-                        refund.payment?.currency || "NGN"
-                      )}
+                      <><span className="font-semibold text-slate-900">{money(refund.refundAmount, refund.payment?.currency || "NGN")}</span>{Number(refund.deductionAmount || 0) > 0 && <span className="mt-1 block text-xs text-slate-500">{refund.deductionPercentage ?? 0}% policy deduction ({money(refund.deductionAmount, refund.payment?.currency || "NGN")})</span>}</>
                     </td>
                     <td className="p-4">
                       <span
@@ -244,7 +289,11 @@ export default function CustomerRefundsPage() {
                 </dd>
               </div>
               <div>
-                <dt className="text-gray-600">Refund amount</dt>
+                <dt className="text-gray-600">Amount paid</dt>
+                <dd>{money(selectedRefund.payment?.amount, selectedRefund.payment?.currency || "NGN")}</dd>
+              </div>
+              <div>
+                <dt className="text-gray-600">Net refund to original payment method</dt>
                 <dd>
                   {money(
                     selectedRefund.refundAmount,
@@ -285,6 +334,7 @@ export default function CustomerRefundsPage() {
                   {selectedRefund.refundReason || "No reason provided"}
                 </dd>
               </div>
+              <p className="sm:col-span-2 rounded-xl bg-blue-50 p-3 text-xs leading-5 text-blue-900">When processing is complete, the refund is sent to the card or bank account used for the original payment. Your bank or payment provider may take additional time to post it.</p>
             </dl>
             <button
               className="mt-6 rounded-lg border px-4 py-2.5"

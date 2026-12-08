@@ -15,7 +15,7 @@ interface PageMetadata {
 
 export function buildMetadata({ title, description, path, images, noIndex }: PageMetadata): Metadata {
   const summary = description.replace(/\s+/g, " ").trim().slice(0, 160);
-  const socialImages = images?.filter(Boolean).length ? images.filter(Boolean) : ["/eventHeroImage.png"];
+  const socialImages = images?.filter(Boolean).length ? images.filter(Boolean) : ["/logo.png"];
   return {
     title,
     description: summary,

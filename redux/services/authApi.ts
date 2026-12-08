@@ -83,6 +83,11 @@ export interface VerifyUserRequest {
   token: string;
 }
 
+export interface VerifyUserResponse {
+  id: string;
+  isEmailVerified: boolean;
+}
+
 export interface ResendVerificationRequest {
   id: string;
 }
@@ -106,13 +111,8 @@ export interface ChangePasswordRequest {
   token: string;
   password: string;
 }
-export interface RefreshTokenRequest {
-  refresh_token?: string;
-}
-
 export interface RefreshTokenResponse {
   access_token: string;
-  refresh_token?: string;
 }
 
 export interface UpdateUserRequest {
@@ -123,19 +123,42 @@ export interface UpdateUserRequest {
   state?: string;
   location?: string;
 }
+
+export interface UpdateMyProfileRequest {
+  firstName?: string;
+  lastName?: string;
+  streetAddress?: string;
+  streetAddress2?: string;
+  city?: string;
+  state?: string;
+  country?: string;
+}
+
+export interface ChangeMyPasswordRequest {
+  oldPassword: string;
+  password: string;
+}
 export const api = createApi({
   reducerPath: "api",
-  tagTypes: ["User", "Bookmarks"],
+  tagTypes: ["User", "Bookmarks", "Profile"],
   baseQuery: baseQueryWithReauth,
+  keepUnusedDataFor: 24 * 60 * 60,
+  refetchOnMountOrArgChange: false,
+  refetchOnFocus: false,
+  refetchOnReconnect: false,
   endpoints: (builder) => ({
     createUser: builder.mutation<UserResponse, CreateUserRequest>({
       query: (body) => ({
         url: "/users/create",
         method: "POST",
         body,
+        // Signup can be delayed while the database connection wakes up. Let
+        // the server finish and return its real result instead of aborting at
+        // the shared API client's 20 second timeout.
+        timeout: 0,
       }),
     }),
-    verifyUser: builder.mutation<UserResponse, VerifyUserRequest>({
+    verifyUser: builder.mutation<VerifyUserResponse, VerifyUserRequest>({
       query: (body) => ({
         url: "/users/verify",
         method: "POST",
@@ -163,7 +186,7 @@ export const api = createApi({
         persistCurrentUser(response.user);
         return response;
       },
-      invalidatesTags: (result, error) => result && !error ? [{ type: "Bookmarks", id: result.user.id }] : [],
+      invalidatesTags: (result, error) => result && !error ? [{ type: "Bookmarks", id: result.user.id }, "Profile"] : [],
     }),
     forgotPassword: builder.mutation<string, ForgotPasswordRequest>({
       query: (body) => ({
@@ -180,11 +203,10 @@ export const api = createApi({
         body,
       }),
     }),
-    refreshToken: builder.mutation<RefreshTokenResponse, RefreshTokenRequest>({
-      query: (body) => ({
+    refreshToken: builder.mutation<RefreshTokenResponse, void>({
+      query: () => ({
         url: "/users/refresh-login",
         method: "POST",
-        body,
       }),
     }),
     getUserById: builder.query<UserResponse, string>({
@@ -205,6 +227,29 @@ export const api = createApi({
       }),
       invalidatesTags: (_result, error, { id }) => error ? [] : [{ type: "User", id }],
     }),
+    getMe: builder.query<UserResponse, void>({
+      query: () => "/users/me",
+      transformResponse: (response: UserResponse) => {
+        persistCurrentUser(response);
+        return response;
+      },
+      providesTags: ["Profile"],
+    }),
+    updateMyProfile: builder.mutation<UserResponse, UpdateMyProfileRequest>({
+      query: (body) => ({ url: "/users/me", method: "PATCH", body }),
+      transformResponse: (response: UserResponse) => {
+        persistCurrentUser(response);
+        return response;
+      },
+      invalidatesTags: (_result, error) => error ? [] : ["Profile"],
+    }),
+    changeMyPassword: builder.mutation<{ message: string }, ChangeMyPasswordRequest>({
+      query: (body) => ({ url: "/users/me/change-password", method: "POST", body }),
+    }),
+    deleteMyAccount: builder.mutation<{ message: string }, void>({
+      query: () => ({ url: "/users/me", method: "DELETE" }),
+      invalidatesTags: ["Profile", "User"],
+    }),
   }),
 });
 
@@ -218,4 +263,8 @@ export const {
   useRefreshTokenMutation,
   useGetUserByIdQuery,
   useUpdateUserMutation,
+  useGetMeQuery,
+  useUpdateMyProfileMutation,
+  useChangeMyPasswordMutation,
+  useDeleteMyAccountMutation,
 } = api;

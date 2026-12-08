@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { ChevronDown } from "lucide-react";
 import { useState, useEffect } from "react";
 import {
@@ -6,14 +7,12 @@ import {
   useGetStatesQuery,
 } from "@/redux/services/eventsApi";
 import Navbar from "@/components/layouts/Navbar";
+import SearchableSelect from "@/components/ui/SearchableSelect";
 
 interface HeroProps {
   isCategoryOpen: boolean;
-  isLocationOpen: boolean;
   toggleCategoryDropdown: () => void;
-  toggleLocationDropdown: () => void;
   handleCategoryChange: (category: string) => void;
-  handleLocationChange: (location: string) => void;
   onSearch: (
     category: string,
     locationId: string,
@@ -44,13 +43,11 @@ interface State {
 
 export default function HeroWithNavbar({
   isCategoryOpen,
-  isLocationOpen,
   toggleCategoryDropdown,
-  toggleLocationDropdown,
   handleCategoryChange,
   onSearch,
   className,
-  backgroundImage = "url('/heroImage.png')",
+  backgroundImage = "url('/heroImage.webp')",
   height = "600px",
   heading = "Simplify Your Event Planning with<br />All-in-One Booking.",
   subheading = "Book stunning venues and top-notch catering services effortlessly.",
@@ -59,13 +56,12 @@ export default function HeroWithNavbar({
   const [selectedCategory, setSelectedCategory] = useState("all");
   const [selectedCountry, setSelectedCountry] = useState("");
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [selectedState, setSelectedState] = useState("");
   const [selectedStateId, setSelectedStateId] = useState("");
   const [searchText, setSearchText] = useState("");
   const [searchError, setSearchError] = useState("");
 
   // Fetch countries and states
-  const { data: countriesData } = useGetCountriesQuery({ limit: 250 });
+  const { data: countriesData } = useGetCountriesQuery({ limit: 500, offset: 0 });
   const { data: statesData, isFetching: isFetchingStates } = useGetStatesQuery(
     { limit: 500, countryId: selectedCountry || undefined },
     { skip: !selectedCountry }
@@ -81,7 +77,6 @@ export default function HeroWithNavbar({
   // Reset state selection when country changes
   useEffect(() => {
     if (selectedCountry) {
-      setSelectedState("");
       setSelectedStateId("");
     }
   }, [selectedCountry]);
@@ -93,16 +88,11 @@ export default function HeroWithNavbar({
 
   const handleCountrySelect = (countryId: string) => {
     setSelectedCountry(countryId);
-    setSelectedState("");
     setSelectedStateId("");
     setSearchError("");
   };
 
   const handleStateSelect = (stateId: string) => {
-    const selectedStateData = filteredStates.find(
-      (state: State) => state.id === stateId
-    );
-    setSelectedState(selectedStateData?.name || "");
     setSelectedStateId(stateId);
     setSearchError("");
   };
@@ -130,14 +120,21 @@ export default function HeroWithNavbar({
 
   return (
     <section
-      className={`relative bg-cover bg-center bg-no-repeat ${className}`}
-      style={{
-        backgroundImage,
-        minHeight: height,
-      }}
+      className={`relative isolate overflow-hidden bg-slate-900 ${className}`}
+      style={{ minHeight: height }}
     >
+      <Image
+        src={backgroundImage.match(/url\(['"]?(.*?)['"]?\)/)?.[1] || "/heroImage.webp"}
+        alt=""
+        fill
+        priority
+        quality={70}
+        sizes="100vw"
+        className="z-0 object-cover object-center"
+      />
+      <div aria-hidden="true" className="absolute inset-0 z-10 bg-slate-950/55" />
       {/* Content container */}
-      <div className="relative max-w-6xl mx-auto px-4">
+      <div className="relative z-20 mx-auto max-w-6xl px-4">
         <Navbar variant="hero" />
 
         {/* Hero Content */}
@@ -183,53 +180,33 @@ export default function HeroWithNavbar({
               </div>
 
               {/* Country Dropdown */}
-              <div className="relative w-full md:flex-1">
-                <div className="relative flex items-center">
-                  <select
-                    aria-label="Country"
-                    className="appearance-none w-full px-3 py-2 rounded-md bg-gray-50 border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 pr-8 text-gray-700 text-sm cursor-pointer"
-                    value={selectedCountry}
-                    onChange={(e) => handleCountrySelect(e.target.value)}
-                  >
-                    <option value="">Select Country</option>
-                    {countriesData?.docs.map((country: Country) => (
-                      <option key={country.id} value={country.id}>
-                        {country.name}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown
-                    className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-600 cursor-pointer"
-                    size={16}
-                  />
-                </div>
+              <div className="w-full md:flex-1">
+                <SearchableSelect
+                  id="home-country"
+                  value={selectedCountry}
+                  options={(countriesData?.docs ?? [])
+                    .filter((country: Country & { deletedAt?: string | null }) => !country.deletedAt)
+                    .map((country: Country) => ({ value: country.id, label: country.name }))}
+                  onChange={handleCountrySelect}
+                  placeholder="Search country"
+                  emptyMessage="No countries available."
+                />
               </div>
 
               {/* State Dropdown */}
-              <div className="relative w-full md:flex-1">
-                <div className="relative flex items-center">
-                  <select
-                    aria-label="State"
-                    className="appearance-none w-full px-3 py-2 rounded-md bg-gray-50 border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500 pr-8 text-gray-700 text-sm cursor-pointer disabled:opacity-50"
-                    value={selectedStateId}
-                    onChange={(e) => handleStateSelect(e.target.value)}
-                    disabled={!selectedCountry || isFetchingStates}
-                    onClick={toggleLocationDropdown}
-                  >
-                    <option value="">Select State</option>
-                    {filteredStates.map((state: State) => (
-                      <option key={state.id} value={state.id}>
-                        {state.name}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown
-                    className={`absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-600 transition-transform duration-200 cursor-pointer ${
-                      isLocationOpen ? "rotate-180" : "rotate-0"
-                    }`}
-                    size={16}
-                  />
-                </div>
+              <div className="w-full md:flex-1">
+                <SearchableSelect
+                  id="home-state"
+                  value={selectedStateId}
+                  options={filteredStates
+                    .filter((state: State & { deletedAt?: string | null }) => !state.deletedAt)
+                    .map((state: State) => ({ value: state.id, label: state.name }))}
+                  onChange={handleStateSelect}
+                  placeholder={selectedCountry ? "Search state" : "Select country first"}
+                  disabled={!selectedCountry || isFetchingStates}
+                  loading={isFetchingStates}
+                  emptyMessage="No states found for this country."
+                />
               </div>
 
               <input

@@ -1,8 +1,13 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
+  --background: #f5f7fb;
+  --foreground: #14243a;
+  --surface: #ffffff;
+  --border: #e2e8f0;
+  --navy: #0b2447;
+  --primary: #2563eb;
 }
 
 @theme inline {
@@ -12,17 +17,72 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  min-width: 320px;
+}
+
+::selection { background: #dbeafe; color: #0b2447; }
+
+:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+
+/* Shared table treatment used across customer, provider, and admin workspaces. */
+table:not([data-unstyled]) {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+table:not([data-unstyled]) thead th {
+  background: #f8fafc;
+  border-bottom: 1px solid #e8edf4;
+  color: #64748b;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1rem;
+  padding: 0.85rem 1rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+table:not([data-unstyled]) tbody td {
+  border-bottom: 1px solid #eef2f7;
+  color: #475569;
+  padding: 0.95rem 1rem;
+  vertical-align: middle;
+}
+
+table:not([data-unstyled]) tbody tr:last-child td { border-bottom: 0; }
+table:not([data-unstyled]) tbody tr { transition: background-color 150ms ease; }
+table:not([data-unstyled]) tbody tr:hover { background: #f8fafc; }
+
+.rounded-xl.border.bg-white:not(.border-red-200):not(.border-red-300) {
+  border-color: #e2e8f0;
+  border-radius: 1rem;
+  box-shadow: 0 8px 26px rgba(15, 35, 65, 0.045);
+}
+
+@media (max-width: 640px) {
+  table:not([data-unstyled]) thead th,
+  table:not([data-unstyled]) tbody td { padding: 0.75rem 0.85rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @layer base {

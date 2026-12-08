@@ -91,7 +91,7 @@ test("customer booking retrieval filters directly by customerId and includes boo
   const rows = await query(store(), "customerBookings", "customer-1");
   assert.deepEqual(rows.map(row => row.id), ["b1", "b2-no-invoice"]);
   assert.deepEqual(requests.map(row => row.url.pathname), ["/booking"]);
-  const gatewayService = fs.readFileSync(path.join(root, "banquetproapi/apps/apigateway/src/booking/booking.service.ts"), "utf8");
+  const gatewayService = fs.readFileSync(path.join(root, "../backend/apps/apigateway/src/booking/booking.service.ts"), "utf8");
   assert.match(gatewayService, /offset,\s*customerId,\s*serviceId,/);
 });
 
@@ -172,9 +172,9 @@ test("quote details retain numeric budgets and requirements without inventing ac
 test("customer quote event requirements are saved and carried into provider invoice preparation", () => {
   const quoteForm = fs.readFileSync(path.join(root, "components/operations/QuoteRequestForm.tsx"), "utf8");
   const invoiceForm = fs.readFileSync(path.join(root, "components/layouts/GenerateInvoiceModal.tsx"), "utf8");
-  const quoteService = fs.readFileSync(path.join(root, "banquetproapi/apps/booking/src/booking.service.ts"), "utf8");
-  const quoteSchema = fs.readFileSync(path.join(root, "banquetproapi/apps/booking/prisma/schema.prisma"), "utf8");
-  const quoteContract = fs.readFileSync(path.join(root, "banquetproapi/libs/contracts/src/booking/create-booking.dto.ts"), "utf8");
+  const quoteService = fs.readFileSync(path.join(root, "../backend/apps/booking/src/booking.service.ts"), "utf8");
+  const quoteSchema = fs.readFileSync(path.join(root, "../backend/apps/booking/prisma/schema.prisma"), "utf8");
+  const quoteContract = fs.readFileSync(path.join(root, "../backend/libs/contracts/src/booking/create-booking.dto.ts"), "utf8");
   const { parseQuoteRequestNotes, serializeQuoteRequestNotes } = loadSource("lib/quote-details.ts");
   const eventDetails = { eventName: "Ada's wedding", eventType: "Wedding", noOfGuest: 120, cuisine: "Nigerian" };
   const savedNotes = serializeQuoteRequestNotes("Please include setup", eventDetails);
@@ -282,20 +282,24 @@ test("the real payment status screen shows success only for a paid invoice owned
   const module = { exports: {} };
   const source = ts.transpileModule(fs.readFileSync(path.join(root, "components/operations/PaymentStatusPage.tsx"), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true, jsx: ts.JsxEmit.ReactJSX } }).outputText;
   const mock = specifier => {
-    if (specifier === "react") return { useState: initial => [initial, () => {}], useEffect() {} };
+    if (specifier === "react") return { useState: initial => [initial, () => {}], useEffect() {}, useRef: initial => ({ current: initial }), useCallback: callback => callback };
     if (specifier === "react/jsx-runtime") return { jsx: (type, props) => ({ type, props }), jsxs: (type, props) => ({ type, props }) };
     if (specifier === "next/link") return { __esModule: true, default: "Link" };
+    if (specifier === "lucide-react") return { AlertCircle: "AlertCircle", CheckCircle2: "CheckCircle2", Clock3: "Clock3", LoaderCircle: "LoaderCircle", RefreshCw: "RefreshCw" };
     if (specifier === "@/hooks/useCurrentUser") return { useCurrentUser: () => ({ userId: "customer-1", user: { userType: "CUSTOMER" } }) };
-    if (specifier === "@/redux/services/operationsApi") return { useOperationRecordQuery: () => ({ data: response, refetch() {} }) };
+    if (specifier === "@/redux/services/operationsApi") return {
+      useOperationRecordQuery: () => ({ data: response, refetch() {} }),
+      useOperationMutationMutation: () => [async () => ({ unwrap: async () => ({}) })],
+    };
     if (specifier === "./Workspace") return { Workspace: "Workspace", Message: "Message", ApiError: "ApiError", buttonClass: "button" };
     if (specifier === "@/lib/payment-status") return loadSource("lib/payment-status.ts");
     throw new Error(`Unexpected status screen import ${specifier}`);
   };
   vm.runInThisContext(`(function(require,module,exports){${source}\n})`)(mock, module, module.exports);
   const Component = module.exports.default;
-  assert.equal(Component({ invoiceId: "invoice-1" }).props.title, "Checking your payment");
+  assert.equal(Component({ invoiceId: "invoice-1" }).props.title, "Verifying your payment");
   response = { ...response, status: "PAID", userId: "other-customer" };
-  assert.equal(Component({ invoiceId: "invoice-1" }).props.title, "Checking your payment");
+  assert.equal(Component({ invoiceId: "invoice-1" }).props.title, "Verifying your payment");
   response = { ...response, userId: "customer-1" };
   assert.equal(Component({ invoiceId: "invoice-1" }).props.title, "Payment confirmed");
 });

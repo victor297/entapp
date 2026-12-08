@@ -62,13 +62,14 @@ export default function VerifyEmailPage() {
 
     try {
       const response = await verifyUser({ id: userId, token: enteredCode }).unwrap();
-      if (response.isEmailVerified) {
-        setNotification({ message: "Email verification successful. You can now login.", type: "success" });
-        setTimeout(() => {
-          localStorage.removeItem('userId');
-          router.push("/login");
-        }, 1000);
+      if (response?.id !== userId || response.isEmailVerified !== true) {
+        throw new Error("Email verification could not be confirmed. Please try again.");
       }
+      setNotification({ message: "Email verification successful. You can now login.", type: "success" });
+      setTimeout(() => {
+        localStorage.removeItem('userId');
+        router.push("/login");
+      }, 1000);
     } catch (err) {
       setNotification({
         message: getApiError(err, "Invalid or expired code. Please try again."),
@@ -186,7 +187,7 @@ export default function VerifyEmailPage() {
               </button>
         </form>
       </div>
-      
+
     </div>
   );
 }

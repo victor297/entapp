@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import type { SubscriptionPlan } from "@/redux/services/adminApi";
+import { money } from "@/lib/operations";
 
 interface PlanDetailsModalProps {
   isOpen: boolean;
@@ -55,7 +56,7 @@ export default function PlanDetailsModal({
             <div>
               <label className="block text-sm text-gray-600 mb-1">Amount</label>
               <p className="text-base font-medium text-gray-900">
-                ${plan.amount}
+                {money(plan.amount, plan.currency || "NGN")}
               </p>
             </div>
 

@@ -86,6 +86,7 @@ export interface Country {
   currency: string;
   currencyCode: string;
   currencySymbol: string;
+  deletedAt?: string | null;
 }
 
 export interface CountryResponse {
@@ -109,6 +110,10 @@ export const eventsApi = createApi({
   reducerPath: "eventsApi",
   tagTypes: ["EventCenter"],
   baseQuery: baseQueryWithReauth,
+  keepUnusedDataFor: 24 * 60 * 60,
+  refetchOnMountOrArgChange: false,
+  refetchOnFocus: false,
+  refetchOnReconnect: false,
   endpoints: (builder) => ({
     getEventCenters: builder.query<
       EventCentersResponse,

@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
+import { PageSkeleton } from "@/components/operations/LoadingSkeleton";
 
 interface GlobalSuspenseProps {
   children: React.ReactNode;
@@ -15,7 +16,7 @@ interface GlobalSuspenseProps {
  */
 export default function GlobalSuspense({
   children,
-  fallback = <div role="status" className="p-10 text-gray-700">Loading page…</div>,
+  fallback = <PageSkeleton />,
 }: GlobalSuspenseProps) {
   return <Suspense fallback={fallback}>{children}</Suspense>;
 }

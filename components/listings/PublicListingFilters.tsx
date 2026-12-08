@@ -1,4 +1,9 @@
+"use client";
+
 import Link from "next/link";
+import { useState } from "react";
+import { ChevronDown, SlidersHorizontal } from "lucide-react";
+import SearchableSelect from "@/components/ui/SearchableSelect";
 import type { State } from "@/redux/services/eventsApi";
 import { EVENT_TYPES, VENUE_AMENITIES, readableFilter, type ListingFilters } from "@/lib/listing-filters";
 
@@ -13,14 +18,40 @@ interface Props {
 }
 
 export default function PublicListingFilters({ action, filters, states, category, locationsUnavailable }: Props) {
+  const [expanded, setExpanded] = useState(false);
+  const [selectedLocation, setSelectedLocation] = useState(filters.location);
   const venueFilters = category !== "CATERING" && (category === "EVENTCENTERS" || filters.category !== "CATERING");
   const knownLocation = states.some((state) => state.id === filters.location);
+  const activeFilterCount = [
+    !category && filters.category !== "all",
+    filters.location,
+    filters.city,
+    filters.maxPrice,
+    filters.minCapacity,
+    filters.eventTypes.length > 0,
+    filters.amenities.length > 0,
+  ].filter(Boolean).length;
   return (
-    <form action={action} method="get" className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
+    <form action={action} method="get" className="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:space-y-5 sm:p-5">
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-lg font-semibold text-gray-900">Search &amp; filter</h2>
+        <h2 className="text-base font-semibold text-gray-900 sm:text-lg">Find a listing</h2>
         <Link href={action} className="text-sm font-medium text-blue-700 hover:underline">Reset</Link>
       </div>
+      <label className="block text-sm font-medium text-gray-700">
+        Search listings
+        <input type="search" name="search" maxLength={200} defaultValue={filters.search} placeholder={category === "CATERING" ? "Name or service description" : "Name, venue or description"} className={fieldClass} />
+      </label>
+      <button
+        type="button"
+        aria-expanded={expanded}
+        aria-controls="public-listing-extra-filters"
+        onClick={() => setExpanded((value) => !value)}
+        className="flex min-h-11 w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 md:hidden"
+      >
+        <span className="inline-flex items-center gap-2"><SlidersHorizontal size={16} />More filters{activeFilterCount > 0 && <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs text-blue-800">{activeFilterCount} active</span>}</span>
+        <ChevronDown size={17} className={`transition-transform ${expanded ? "rotate-180" : ""}`} />
+      </button>
+      <div id="public-listing-extra-filters" className={`${expanded ? "space-y-5" : "hidden"} md:block md:space-y-5`}>
       {!category && (
         <label className="block text-sm font-medium text-gray-700">
           Category
@@ -32,16 +63,22 @@ export default function PublicListingFilters({ action, filters, states, category
         </label>
       )}
       <label className="block text-sm font-medium text-gray-700">
-        Search listings
-        <input type="search" name="search" maxLength={200} defaultValue={filters.search} placeholder={category === "CATERING" ? "Name or service description" : "Name, venue or description"} className={fieldClass} />
-      </label>
-      <label className="block text-sm font-medium text-gray-700">
         State / location
-        <select name="location" defaultValue={filters.location} className={fieldClass}>
-          <option value="">All locations</option>
-          {filters.location && !knownLocation && <option value={filters.location}>{filters.stateName || "Selected location"}</option>}
-          {states.map((state) => <option key={state.id} value={state.id}>{state.name} ({state.code})</option>)}
-        </select>
+        <div className="mt-1">
+          <SearchableSelect
+            name="location"
+            value={selectedLocation}
+            options={[
+              { value: "", label: "All locations" },
+              ...(filters.location && !knownLocation
+                ? [{ value: filters.location, label: filters.stateName || "Selected location" }]
+                : []),
+              ...states.map((state) => ({ value: state.id, label: `${state.name} (${state.code})` })),
+            ]}
+            onChange={setSelectedLocation}
+            placeholder="Search state or location"
+          />
+        </div>
       </label>
       {locationsUnavailable && <p className="text-xs text-amber-800">Location options are temporarily unavailable. You can still search by city.</p>}
       <label className="block text-sm font-medium text-gray-700">
@@ -75,6 +112,7 @@ export default function PublicListingFilters({ action, filters, states, category
       )}
       {category === "CATERING" && <p className="text-xs leading-5 text-gray-500">Search catering by name or description, then narrow results by city or state.</p>}
       <button type="submit" className="w-full rounded-lg bg-[#0047AB] px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-800">Apply filters</button>
+      </div>
     </form>
   );
 }

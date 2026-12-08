@@ -19,6 +19,7 @@ export default function EditPlanModal({
     plan: plan?.plan || "",
     timeFrame: plan?.timeFrame?.toString() || "",
     amount: plan?.amount?.toString() || "",
+    currency: plan?.currency || "NGN",
   });
 
   useEffect(() => {
@@ -27,6 +28,7 @@ export default function EditPlanModal({
         plan: plan.plan || "",
         timeFrame: plan.timeFrame?.toString() || "",
         amount: plan.amount?.toString() || "",
+        currency: plan.currency || "NGN",
       });
     }
   }, [plan]);
@@ -38,6 +40,7 @@ export default function EditPlanModal({
       plan: formData.plan,
       timeFrame: Number(formData.timeFrame),
       amount: Number(formData.amount),
+      currency: formData.currency,
     });
     onClose();
   };
@@ -91,8 +94,14 @@ export default function EditPlanModal({
               />
             </div>
             <div>
+              <label className="block text-sm font-medium text-gray-900 mb-2">Currency</label>
+              <select value={formData.currency} onChange={(e) => setFormData({ ...formData, currency: e.target.value })} className="w-full text-gray-900 px-3 py-2 border border-gray-300 rounded-lg bg-white">
+                <option value="NGN">NGN — Nigerian naira</option><option value="USD">USD</option><option value="GHS">GHS</option><option value="ZAR">ZAR</option><option value="KES">KES</option><option value="XOF">XOF</option>
+              </select>
+            </div>
+            <div>
               <label className="block text-sm font-medium text-gray-900 mb-2">
-                Amount ($)
+                Amount ({formData.currency})
               </label>
               <input
                 type="number"

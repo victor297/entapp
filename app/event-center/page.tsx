@@ -13,7 +13,7 @@ export async function generateMetadata({ searchParams }: Props) {
     title: `${context ? `${context} — ` : ""}Event Centers${filters.page > 1 ? ` — Page ${filters.page}` : ""}`,
     description: `Discover event venues${context ? ` for ${context}` : " for weddings, birthdays and corporate events"}. Search by location, price, seated capacity, event type and amenities.`,
     path: listingHref("/event-center", raw),
-    images: ["/eventHeroImage.png"],
+    images: ["/logo.png"],
     noIndex: Boolean(filters.search),
   });
 }

@@ -1,1 +1,1 @@
-export {default} from "@/components/operations/SupportPage";
+export { default } from "@/components/operations/SupportInboxPage";

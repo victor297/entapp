@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { Subscription } from "@/redux/services/adminApi";
+import { money } from "@/lib/operations";
 
 interface SubscriptionDetailsModalProps {
   isOpen: boolean;
@@ -100,7 +101,7 @@ export default function SubscriptionDetailsModal({
                       </span>
                     </div>
                     <div className="flex justify-between text-sm text-gray-600">
-                      <span>Amount: {inv.currency} {inv.amountDue}</span>
+                      <span>Amount: {money(inv.amountDue, inv.currency || "NGN")}</span>
                       <span>Due: {new Date(inv.dueDate).toLocaleDateString()}</span>
                     </div>
                   </div>
